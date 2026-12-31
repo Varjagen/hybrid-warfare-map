@@ -7,7 +7,7 @@
 <meta property="og:description" content="Incidents since 1991 that public sources have linked to Russia, graded by the strength of the evidence.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d3222f'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="maplibre-gl.css?v=7646406d6c">
+<link rel="stylesheet" href="maplibre-gl.css?v=7f89957376">
 <style>
 @font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-493, U+496-497, U+49A-49B, U+4A2-4A3, U+4AE-4AF, U+4B2-4B3, U+4B6-4B7, U+4BA-4BB, U+4C0, U+4CF, U+4D8-4D9, U+4E2-4E3, U+4E8-4E9, U+4EE-4EF, U+20B4;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+100-113, U+116-12B, U+12E-130, U+132-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E4-1E9, U+218-21B, U+237, U+259, U+2B9, U+2BC, U+2C7-2C8, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E20-1E21, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AA, U+20B1, U+20B4, U+20B9, U+20BD, U+A78B-A78C;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-wght-normal.woff2) format('woff2-variations');unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;}
 :root{color-scheme:light dark;--ink:light-dark(#15181c,#f2f3f4);--mute:light-dark(#60676f,#a2a9b1);--line:light-dark(#15181c1a,#ffffff1f);--soft:light-dark(#15181c0d,#ffffff14);--panel:light-dark(#fffffff0,#1c1f23f0);--solid:light-dark(#fff,#1c1f23);--sea:light-dark(#dfe5ea,#0f1114);--red:light-dark(#d3222f,#ff4b55);
@@ -94,7 +94,7 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 <div id="mob" class="card"><div>Incidents linked to Russia<small id="mc">Loading</small></div><button id="fb">Filters</button></div>
 <div id="side" class="card">
 <h1>Incidents linked to Russia</h1><p class="up" id="up">1991 to 2026</p>
-<p class="say">Each dot or square is one incident that a public source linked to Russia. That is an allegation, not a verdict, and the colour shows how strong it is. Squares have no exact place, so they stand beside the capital. <button id="about">How to read this</button></p>
+<p class="say">Each dot is one incident that a public source linked to Russia. That is an allegation, not a verdict, and the colour shows how strong it is. Incidents with no exact place sit at the capital. <button id="about">How to read this</button></p>
 <h2>Evidence for the link <button class="txt" id="reset" hidden>Clear filters</button></h2><div class="mix" id="mix"></div><div id="fs"></div>
 <div id="find"><input id="q" type="search" placeholder="Search incidents or places" aria-label="Search incidents"><select id="cty" aria-label="Country"><option value="">All countries</option></select></div>
 <h2>Type</h2><div class="chips" id="fc"></div>
@@ -110,8 +110,8 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 <div id="load"><span id="lt">Loading 36 years of incidents</span><div><i id="lb"></i></div></div>
 <dialog id="dlg"><h2>How to read this map</h2>
 <p>An incident is included when a public source alleged, suggested, discussed or denied Russian involvement. Inclusion never means that Russia was responsible.</p>
-<h3>Dots</h3><p>One dot is one incident. A filled dot belongs to the town it sits on. A hollow dot is approximate: the source names only a region or a sea area. Dots at the same town are packed around it, so a wide pile means many incidents there, not a wide area. An incident with several places has a mark at each.</p>
-<h3>Squares: exact place unknown</h3><p>Some incidents are known only to a country, such as a cyberattack on a ministry's website. They are hollow squares, grouped beside the capital because they have to stand somewhere. A square does not mean that the incident happened in the capital.</p>
+<h3>Dots</h3><p>One dot is one incident. A filled dot belongs to the town it sits on, except for some at capitals (see below). A hollow dot is approximate: the source names only a region or a sea area. Dots at the same town are packed around it, so a wide pile means many incidents there, not a wide area. An incident with several places has a mark at each.</p>
+<h3>Exact place unknown</h3><p>Some incidents are known only to a country, such as a cyberattack on a ministry's website. Their dots sit at the capital, among the incidents that did happen there. Point at a dot or open it to see which kind it is, or use the Place filter to leave them out.</p>
 <h3>Shaded countries</h3><p>A darker red means more incidents connected with that country, whatever their place. Click a country to read them.</p>
 <h3>Colours</h3><p>The colour grades the public evidence for the link to Russia. It doesn't grade how serious the incident was.</p>
 <p id="tierp" style="margin-top:14px"></p>
@@ -120,5 +120,5 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 <p>Summaries and quoted words come from automated reading of the sources and have not all been compared with the original pages. Check the originals before citing a case.</p>
 <p>Borders follow Natural Earth's Dutch edition, which shows Crimea as part of Ukraine and Kosovo as a separate country.</p>
 <button class="pri" id="dlgx">Close</button></dialog>
-<script src="maplibre-gl.js?v=7646406d6c"></script><script src="topojson-client.js?v=7646406d6c"></script><script src="map.js?v=7646406d6c"></script>
+<script src="maplibre-gl.js?v=7f89957376"></script><script src="topojson-client.js?v=7f89957376"></script><script src="map.js?v=7f89957376"></script>
 </body></html>

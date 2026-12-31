@@ -34,7 +34,7 @@ const INV={closed_other_cause:'Closed, another cause found',closed_no_suspect:'C
 let D=[],META,LAND,REG,LAB,byId=new Map,MAXY=2026;
 const S={s:new Set(STR.keys()),c:new Set(Object.keys(CAT)),p:new Set([0,1,2]),q:'',cc:'',y0:1991,y1:2026};
 const PK=[[0],[1,2],[3]],PN=['Exact town','Region or sea','Place unknown'];   // place filter groups
-const GLYPH=['<circle cx="12" cy="12" r="8"/>','<circle cx="12" cy="12" r="6.500" fill="none" stroke="currentColor" stroke-width="4"/>','<rect x="5" y="5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="4"/>'];
+const GLYPH=['<circle cx="12" cy="12" r="8"/>','<circle cx="12" cy="12" r="6.500" fill="none" stroke="currentColor" stroke-width="4"/>','<circle cx="12" cy="12" r="8"/>'];
 const narrow=()=>innerWidth<=860;
 
 /* ---------- filtering ---------- */
@@ -153,10 +153,8 @@ const merc=(la,lo,z)=>{const s=512*2**z;return[(lo+180)/360*s,(.5-Math.log(Math.
 function layout(z){ // pack dots around their towns at one zoom step, then push overlapping piles apart
   const key=z+'|'+layoutKey;if(layouts.has(key))return layouts.get(key);
   if(layouts.size>12)layouts.clear();
-  const live=timer?dots:dots.filter(d=>d.r.on&&tierOn(d.t)),step=rad(z)*2+(z<4?.5:1.200),n=live.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),seat=new Map,off=new Map,cnt=new Map;
-  for(const d of live)cnt.set(d.w,(cnt.get(d.w)||0)+1);
-  for(const w of towns)if(w.t===3&&cnt.has(w)){let near=0;for(const v of towns)if(v.t===0&&cnt.has(v)&&Math.hypot(v.la-w.la,v.lo-w.lo)<.25)near=Math.max(near,cnt.get(v));const b=cFeat[w.cc]?.box,c=b?merc((b[1]+b[3])/2,(b[0]+b[2])/2,0):w.m,dx=c[0]-w.m[0],dy=c[1]-w.m[1],h=Math.hypot(dx,dy)||1,q=step*(.56*(Math.sqrt(near)+Math.sqrt(cnt.get(w)))+.9);off.set(w,h>1e-6?[dx/h*q,dy/h*q]:[q,0])}
-  live.forEach((d,i)=>{const k=seat.get(d.w)||0;seat.set(d.w,k+1);const[x,y]=d.w.m,s=2**z,a=k*2.39996,q=step*.56*Math.sqrt(k);const o=off.get(d.w)||REST;HX[i]=x*s+o[0];HY[i]=y*s+o[1];X[i]=HX[i]+q*Math.cos(a);Y[i]=HY[i]+q*Math.sin(a)});
+  const live=timer?dots:dots.filter(d=>d.r.on&&tierOn(d.t)),step=rad(z)*2+(z<4?.5:1.200),n=live.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),seat=new Map;
+  live.forEach((d,i)=>{const k=seat.get(d.w)||0;seat.set(d.w,k+1);const[x,y]=d.w.m,s=2**z,a=k*2.39996,q=step*.56*Math.sqrt(k);HX[i]=x*s;HY[i]=y*s;X[i]=HX[i]+q*Math.cos(a);Y[i]=HY[i]+q*Math.sin(a)});
   for(let it=0;it<34;it++){const G=new Map,c=step;for(let i=0;i<n;i++){const k=Math.floor(X[i]/c)*4e6+Math.floor(Y[i]/c);(G.get(k)||G.set(k,[]).get(k)).push(i)}
     const pull=.05*(1-it/34);
     for(let i=0;i<n;i++){X[i]+=(HX[i]-X[i])*pull;Y[i]+=(HY[i]-Y[i])*pull;const cx=Math.floor(X[i]/c),cy=Math.floor(Y[i]/c);
@@ -171,17 +169,16 @@ function draw(){
   const z=map.getZoom(),z0=Math.max(1,Math.min(10,Math.floor(z))),f=Math.max(0,Math.min(1,z-z0)),A=layout(z0),B=f>.01&&z0<10?layout(z0+1):A,r=rad(z),T=map.transform;
   g.clearRect(0,0,W2,H2);let moving=false;
   for(const w of towns){w.v=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.v=p.x>-90&&p.y>-90&&p.x<W2+90&&p.y<H2+90}
-  const Q=[[],[],[],[],[]],H=[[],[],[],[],[]],U=[[],[],[],[],[]];
+  const Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
   for(const d of dots){const on=d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
     const a=A.get(d)||B.get(d)||REST,b=B.get(d)||a,ox=a[0]+(b[0]-a[0])*f,oy=a[1]+(b[1]-a[1])*f;
     if(d.a===0){d.ox=ox;d.oy=oy;continue}
     const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
-    if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t===3?U:d.t?H:Q)[d.r.s].push(d)}
+    if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t===1||d.t===2?H:Q)[d.r.s].push(d)}
   const disc=(L,k)=>{g.beginPath();for(const d of L){const q=(r+k)*d.a;if(q<=0)continue;g.moveTo(d.x+q,d.y);g.arc(d.x,d.y,q,0,6.2832)}};
-  const sq=(L,k)=>{g.beginPath();for(const d of L){const q=(r*.9+k)*d.a;if(q>0)g.rect(d.x-q,d.y-q,q*2,q*2)}};
-  g.fillStyle=P.gap;sq(U.flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
-  for(let i=4;i>=0;i--){g.fillStyle=P.s[i];disc(Q[i],0);g.fill();const lw=Math.max(1.100,r*.36);g.strokeStyle=P.s[i];g.lineWidth=lw;disc(H[i],-lw/2);g.stroke();sq(U[i],-lw/2);g.stroke()}
-  if(r>=7){for(const L of[Q,H,U])for(const M of L)for(const d of M){const s=r*1.250/24;g.save();g.translate(d.x-12*s,d.y-12*s);g.scale(s,s);g.fillStyle=L!==Q?P.s[d.r.s]:P.gap;g.fill(ICON[d.r.c],'evenodd');g.restore()}}
+  g.fillStyle=P.gap;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
+  for(let i=4;i>=0;i--){g.fillStyle=P.s[i];disc(Q[i],0);g.fill();const lw=Math.max(1.100,r*.36);g.strokeStyle=P.s[i];g.lineWidth=lw;disc(H[i],-lw/2);g.stroke();}
+  if(r>=7){for(const L of[Q,H])for(const M of L)for(const d of M){const s=r*1.250/24;g.save();g.translate(d.x-12*s,d.y-12*s);g.scale(s,s);g.fillStyle=L!==Q?P.s[d.r.s]:P.gap;g.fill(ICON[d.r.c],'evenodd');g.restore()}}
   const mark=(d,w)=>{if(d.vis){g.beginPath();g.arc(d.x,d.y,r+w,0,6.2832);g.strokeStyle=P.ink;g.lineWidth=2;g.stroke()}};
   if(sel)for(const d of dots)if(d.r===sel)mark(d,4);
   if(hot)for(const d of hot)mark(d,hot.length>1?.5:2.500);
@@ -202,9 +199,7 @@ function pick(){
     let best=null,bc=1e9;c.pts.forEach(([x,y],i)=>{const p=map.project([x,y]);if(!free(p.x-w/2-4,p.y)||!free(p.x+w/2+4,p.y))return;const q=[p.x-w/2-3,p.y-h/2-2,p.x+w/2+3,p.y+h/2+2];if(hit(q))return;const k=cost(...q)*(z<5?5:9)+(i?6+Math.hypot(p.x-c.lx,p.y-c.ly)*.02:0);if(k<bc){bc=k;best=[x,y,q]}});
     if(best&&bc<(n?1e9:14)){taken.push(best[2]);labels.push({lo:best[0],la:best[1],t,n,fs,k:'c',cc:c.c})}
   }
-  if(z>=4.300)for(const w of towns){if(!w.v||!w.live||w.t!==3)continue;let low=-1e9,cx=0,m=0;for(const d of w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
-    const t='Place unknown',x=cx/m,y=low+r+9,q=[x-36,y-7,x+36,y+7];if(!free(x,y)||hit(q)||cost(q[0]+10,q[1]+2,q[2]-10,q[3])>(z<6?2:5))continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t,dx:x-w.x,dy:y-w.y,fs:10.500,k:'u'})}
-  if(z>=4.300)for(const w of[...towns].sort((a,b)=>b.live-a.live)){if(!w.v||!w.live||w.t||!free(w.x,w.y))continue;let low=w.y,cx=0,m=0;for(const d of w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
+  if(z>=4.300)for(const w of[...towns].sort((a,b)=>b.live-a.live)){if(!w.v||!w.live||w.t||!free(w.x,w.y))continue;let low=w.y,cx=0,m=0;for(const d of w.with||w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
     const dy=low-w.y+r+9,tw=w.n.length*5.900,q=[w.x-tw/2-4,w.y+dy-8,w.x+tw/2+4,w.y+dy+8];if(hit(q)||cost(q[0]+8,q[1]+2,q[2]-8,q[3])>(z<6?2:5)+w.live*.25)continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t:w.n,dy,fs:11,k:'t'});if(labels.length>90)break}
   if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:10.500,k:'b'});if(labels.length>130)break}
   repaint();
@@ -213,8 +208,8 @@ let names=new Set;
 const settle=()=>{clearTimeout(labT);labT=setTimeout(()=>{for(const w of towns)w.live=w.d.reduce((s,d)=>s+(d.r.on&&tierOn(d.t)?1:0),0);pick()},timer?0:260)};
 function text2(z){
   g.textBaseline='middle';g.lineJoin='round';
-  for(const l of labels){if(map.transform.isLocationOccluded?.({lng:l.lo,lat:l.la}))continue;const p=map.project([l.lo,l.la]),y=p.y+(l.dy||0);l.x=p.x;l.y=y;if(l.dx)p.x+=l.dx;
-    g.font=`${l.k==='u'?'italic ':''}${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,x=p.x-w/2;
+  for(const l of labels){if(map.transform.isLocationOccluded?.({lng:l.lo,lat:l.la}))continue;const p=map.project([l.lo,l.la]),y=p.y+(l.dy||0);l.x=p.x;l.y=y;
+    g.font=`${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,x=p.x-w/2;
     g.lineWidth=l.k==='c'?3.500:3;g.strokeStyle=P.halo;g.strokeText(l.t,x,y);g.fillStyle=l.k==='c'?P.ink:l.k==='t'?P.ink:P.mute;g.globalAlpha=l.k==='b'?.8:1;g.fillText(l.t,x,y);g.globalAlpha=1;
     l.w=w/2}
 }
@@ -255,7 +250,7 @@ function list(rs,name,o){
   open(`${num(s.length)} incidents`,false);$('zoomto').hidden=!(o.cc||o.ll);$('zoomto').onclick=()=>o.cc?frame(o.cc):focus(o.ll,8);history.replaceState(null,'','#');
   const c=STR.map((_,i)=>s.filter(r=>r.s===i).length);
   $('db').innerHTML=`<p class="lead">${esc(name)}</p><div class="mix">${c.map((v,i)=>v?`<i title="${STR[i].n}: ${v}" style="background:${col(i)};flex:${v} 0 0"></i>`:'').join('')}</div><div id="rows"></div><button class="txt" id="more" style="height:44px">Show more</button>`;
-  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>No exact place (${k})</h4><p class="sm">The sources name only the country. ${k===1?'The square stands':'The squares stand'} beside the capital, but nothing says ${k===1?'it':'they'} happened there.</p>`;if(k&&n===k)h+=`<h4>With a town, region or sea area (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
+  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>No exact place (${k})</h4><p class="sm">The sources name only the country. ${k===1?'Its dot sits':'Their dots sit'} at the capital, but nothing says ${k===1?'it':'they'} happened there.</p>`;if(k&&n===k)h+=`<h4>With a town, region or sea area (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
   add();$('more').onclick=add;repaint();
 }
 $('db').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)show(b.dataset.i,last)});
@@ -267,7 +262,7 @@ async function show(id,from){
   const k=[4,3,2,1,0][r.s];
   const head=`<h3>${esc(r.t)}</h3><p class="sm" style="font-size:14.5px">${esc(when(r))}. ${esc(at(r))}</p>
   <div class="grade"><b><i style="background:${col(r.s)}"></i>${STR[r.s].n}</b>${CODE['R'+r.a]}${r.s<4?`<div class="meter" aria-hidden="true">${[1,2,3,4].map(i=>`<i style="${i<=k?`background:${col(r.s)}`:''}"></i>`).join('')}</div><div class="ends sm"><span>Weak link</span><span>Strong link</span></div>`:''}</div>`;
-  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${p[2]===3?'exact place unknown, the square beside the capital is only a stand-in':TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
+  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${p[2]===3?'exact place unknown, the dot at the capital is only a stand-in':TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
   open('Incident '+id,!!from);$('zoomto').hidden=false;$('zoomto').onclick=()=>q[2]===3?frame(q[4]):focus([q[1],q[0]],[9,6.500,5.500][q[2]]);
   $('db').innerHTML=head+facts+'</dl><p id="wait" class="sm" style="margin-top:14px">Loading the details</p>';history.replaceState(null,'','#'+id);repaint();
   let x;try{x=(await chunk(Math.floor(r.ix/META.chunk))).find(d=>d.i===id)}catch{if(sel===r&&$('wait'))$('wait').textContent='The details could not be loaded. Close this and try again.';return}
@@ -300,7 +295,9 @@ async function start(saved){
       const cx=c==='RU'?48:(b[0]+b[2])/2,cy=c==='RU'?57:(b[1]+b[3])/2;for(let i=1;i<n;i++)for(let j=1;j<n;j++){const x=b[0]+(b[2]-b[0])*i/n,y=b[1]+(b[3]-b[1])*j/n;if(inside(x,y,r))pts.push([x,y])}
       pts.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));if(!pts.length)pts.push([cx,cy]);cFeat[c]={c,box:b,pts,tot:cc[c],lx:0,ly:0}}
     const T=new Map;for(const r of[...D].sort((a,b)=>a.s-b.s))for(const p of r.p){const k=p[0]+','+p[1]+','+(p[2]===3?p[4]:p[2]?1:0);let w=T.get(k);if(!w)T.set(k,w={la:p[0],lo:p[1],n:p[3]||'',t:p[2],cc:p[2]===3?p[4]:null,d:[],m:merc(p[0],p[1],0)});const d={r,w,t:p[2],a:0,ox:0,oy:0};w.d.push(d);dots.push(d)}
-    towns=[...T.values()];names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
+    towns=[...T.values()];
+    for(const w of towns)if(w.t===3){const v=towns.filter(v=>!v.t&&Math.hypot(v.la-w.la,v.lo-w.lo)<.12).sort((a,b)=>b.d.length-a.d.length)[0];if(v)v.with=[...v.d,...w.d]} // the capital's label clears both piles
+names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     const none=['==',['get','c'],'-'],fc=f=>({type:'geojson',data:f,tolerance:.2});
     const img=(n,b)=>({type:'image',url:new URL(`relief-${n}.webp${Q}`,document.baseURI).href,coordinates:[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]]});
     map=new maplibregl.Map({container:'map',attributionControl:false,minZoom:.6,maxZoom:10.500,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,fadeDuration:0,bounds:[[HOME[0],HOME[1]],[HOME[2],HOME[3]]],fitBoundsOptions:{padding:pad()},
