@@ -122,6 +122,9 @@ const fly=(b,z)=>map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:
 const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'North America':[-128,25,-56,60],Globe:null};
 $('go').innerHTML=Object.keys(VIEWS).map(k=>`<button>${k}</button>`).join('');
 $('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
+let cNames=true;try{cNames=localStorage.getItem('countryNames')!=='off'}catch{}
+const nameBtn=()=>$('names').firstChild.textContent=cNames?'Hide country names':'Show country names';nameBtn();
+$('names').firstChild.onclick=()=>{cNames=!cNames;nameBtn();try{localStorage.setItem('countryNames',cNames?'on':'off')}catch{}if(map)pick()};
 $('zoom').onclick=e=>{if(e.target.ariaLabel==='Zoom in')map.zoomIn();else if(e.target.ariaLabel)map.zoomOut()};
 function hatch(c){const v=document.createElement('canvas');v.width=v.height=16;const g=v.getContext('2d');g.strokeStyle=c;g.lineWidth=2.500;for(const o of[-16,0,16]){g.beginPath();g.moveTo(o,16);g.lineTo(o+16,0);g.stroke()}return g.getImageData(0,0,16,16)}
 const tn=k=>['interpolate',['linear'],['coalesce',['feature-state','n'],0],0,0,1,.05*k,30,.11*k,100,.19*k,250,.29*k];
@@ -193,7 +196,7 @@ function pick(){
   const hit=q=>taken.some(o=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]);
   const L0=narrow()?0:356,B0=H2-(narrow()?165:142),free=(x,y)=>x>L0&&x<W2-10&&y>20&&y<B0&&!map.transform.isLocationOccluded?.(map.unproject([x,y]));
   const cs=Object.values(cFeat).filter(c=>c.tot).sort((a,b)=>(only[b.c]||0)-(only[a.c]||0)||b.tot-a.tot);
-  if(z<8.500)for(const c of cs){
+  if(cNames&&z<8.500)for(const c of cs){
     const n=only[c.c]||0,fs=z<3?10.500:11.500,t=META.countries[c.c].replace(' of America','').replace('Bosnia and Herzegovina','Bosnia'),w=t.length*fs*.56,h=15;
     const a=map.project([c.box[0],c.box[3]]),b=map.project([c.box[2],c.box[1]]),wide=Math.abs(b.x-a.x);if(wide<w*(n?.4:.8))continue;
     let best=null,bc=1e9;c.pts.forEach(([x,y],i)=>{const p=map.project([x,y]);if(!free(p.x-w/2-4,p.y)||!free(p.x+w/2+4,p.y))return;const q=[p.x-w/2-3,p.y-h/2-2,p.x+w/2+3,p.y+h/2+2];if(hit(q))return;const k=cost(...q)*(z<5?5:9)+(i?6+Math.hypot(p.x-c.lx,p.y-c.ly)*.02:0);if(k<bc){bc=k;best=[x,y,q]}});
