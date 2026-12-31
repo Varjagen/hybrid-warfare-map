@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Russia-linked incident map</title>
+<meta name="description" content="Interactive map of incidents since 1991 that public sources have linked to Russia, coloured by how strong the public evidence is. An entry is an allegation, not a verdict.">
+<meta property="og:title" content="Russia-linked incident map">
+<meta property="og:description" content="Incidents since 1991 that public sources have linked to Russia, graded by the strength of the evidence.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d3222f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="maplibre-gl.css">
+<style>
+@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-493, U+496-497, U+49A-49B, U+4A2-4A3, U+4AE-4AF, U+4B2-4B3, U+4B6-4B7, U+4BA-4BB, U+4C0, U+4CF, U+4D8-4D9, U+4E2-4E3, U+4E8-4E9, U+4EE-4EF, U+20B4;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+100-113, U+116-12B, U+12E-130, U+132-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E4-1E9, U+218-21B, U+237, U+259, U+2B9, U+2BC, U+2C7-2C8, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E20-1E21, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AA, U+20B1, U+20B4, U+20B9, U+20BD, U+A78B-A78C;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-wght-normal.woff2) format('woff2-variations');unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;}
+:root{color-scheme:light dark;--ink:light-dark(#15181c,#f2f3f4);--mute:light-dark(#60676f,#a2a9b1);--line:light-dark(#15181c1a,#ffffff1f);--soft:light-dark(#15181c0d,#ffffff14);--panel:light-dark(#fffffff0,#1c1f23f0);--solid:light-dark(#fff,#1c1f23);--sea:light-dark(#dfe5ea,#0f1114);--red:light-dark(#d3222f,#ff4b55);
+--s0:light-dark(#8c0a1c,#ff3347);--s1:light-dark(#e8433c,#ff8f7a);--s2:light-dark(#f2a024,#f7bd4f);--s3:light-dark(#8a929b,#8f98a2);--s4:light-dark(#2f78d6,#5fa3ff);--sh:0 1px 2px #0000001a,0 8px 28px light-dark(#1b2a3a24,#0008)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:15px/1.5 Geist,system-ui,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
+p{margin:0}
+#map,#dots{position:fixed;inset:0}#dots{pointer-events:none;width:100%;height:100%}
+.maplibregl-map{font:inherit}
+.card{position:fixed;background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px;box-shadow:var(--sh)}
+#side{left:16px;top:16px;width:336px;max-height:calc(100% - 172px);overflow-y:auto;padding:20px;scrollbar-width:thin}
+h1{font-size:25px;line-height:1.1;letter-spacing:-.025em;font-weight:650;margin:0}
+.up{color:var(--mute);font-size:14px;margin:5px 0 12px}
+.say{font-size:14px;line-height:1.45}
+.say button,.txt{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--red)}
+h2{font-size:14px;font-weight:600;margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.mix{display:flex;height:10px;gap:2px;margin-bottom:6px}.mix i{border-radius:3px;transition:flex-grow .35s;min-width:0}
+.f{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;width:calc(100% + 16px);margin:0 -8px;padding:0 8px;min-height:36px;border-radius:9px;text-align:left;font-size:14.5px}
+.f:hover,.chip:hover{background:var(--soft)}
+.f i{width:12px;height:12px;border-radius:50%}.f span{color:var(--mute);font-variant-numeric:tabular-nums;font-size:14px}
+[aria-pressed=false]{opacity:.42}
+#find{display:grid;gap:8px;margin-top:16px}
+#q,#cty{width:100%;height:44px;font-size:16px;border:0;border-radius:11px;background:var(--soft);padding:0 13px;appearance:none;-webkit-appearance:none}
+#q::placeholder{color:var(--mute)}
+#cty{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:6px 6px;background-position:calc(100% - 20px) 20px,calc(100% - 14px) 20px;background-repeat:no-repeat}#cty option{background:var(--solid)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:7px;align-items:center;min-height:34px;padding:0 11px 0 9px;border-radius:17px;background:var(--soft);font-size:14px}
+.chip svg{width:16px;height:16px;fill:currentColor;flex:none}.chip span{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px}
+.sm{font-size:13px;color:var(--mute);line-height:1.45}
+#side>.sm{margin-top:18px}
+#go{right:16px;top:16px;display:flex;padding:4px;border-radius:13px;transition:right .25s}
+#go button{height:36px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap}#go button:hover{background:var(--soft)}
+#zoom{right:16px;top:70px;display:grid;padding:4px;border-radius:13px}#zoom button{width:36px;height:36px;border-radius:9px;font-size:20px;line-height:1}#zoom button:hover{background:var(--soft)}
+#time{left:16px;right:16px;bottom:16px;height:124px;padding:12px 20px 10px 16px;display:grid;grid-template-columns:52px 190px minmax(0,1fr);gap:18px;align-items:center}
+#play{width:52px;height:52px;border-radius:50%;background:var(--red);display:grid;place-items:center}#play svg{width:22px;height:22px;fill:light-dark(#fff,#15181c)}#play:hover{filter:brightness(1.08)}
+#n{font-size:30px;line-height:1;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+#cap{font-size:14px;color:var(--mute);margin-top:4px}
+#tw{position:relative;height:98px;touch-action:none}
+#bars{position:absolute;inset:0 0 22px;display:flex;align-items:flex-end;gap:2px}
+#bars i{flex:1;height:100%;display:flex;flex-direction:column-reverse;gap:1px;transition:opacity .2s}#bars i.off{opacity:.18}#bars u{display:block;border-radius:1.500px;transition:height .3s}
+#win{position:absolute;top:-4px;bottom:18px;background:var(--soft);border-radius:8px;cursor:grab}
+#win b{position:absolute;top:0;bottom:0;width:22px;cursor:ew-resize;touch-action:none}#win b::after{content:"";position:absolute;left:8px;top:50%;height:30px;width:5px;margin-top:-15px;border-radius:3px;background:var(--ink)}
+#y0{left:-11px}#y1{right:-11px}
+#yrs{position:absolute;inset:auto 0 0;height:18px;font-size:13px;line-height:18px;color:var(--mute);font-variant-numeric:tabular-nums}#yrs span{position:absolute;transform:translateX(-50%)}
+#big{position:fixed;left:50%;top:7%;transform:translateX(-50%);font-size:clamp(70px,12vw,170px);line-height:1;font-weight:700;letter-spacing:-.06em;font-variant-numeric:tabular-nums;color:var(--ink);opacity:0;transition:opacity .4s;pointer-events:none}#big.on{opacity:.13}
+#draw{right:16px;top:16px;bottom:156px;width:404px;display:flex;flex-direction:column;overflow:hidden;background:var(--solid);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility .3s}
+#draw.shut{transform:translateX(calc(100% + 20px));visibility:hidden}
+.drawn #go,.drawn #zoom{right:436px}
+#dh{display:flex;align-items:center;gap:4px;padding:10px 10px 6px 20px}#dh strong{flex:1;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}
+.ib{height:38px;min-width:38px;border-radius:10px;padding:0 11px;font-size:14px;font-weight:550}.ib:hover{background:var(--soft)}
+#db{overflow-y:auto;padding:2px 20px 28px;flex:1;overflow-wrap:anywhere;scrollbar-width:thin}
+.row{display:grid;grid-template-columns:11px minmax(0,1fr);gap:12px;width:calc(100% + 20px);margin:0 -10px;padding:10px;border-radius:11px;text-align:left;font-size:15px;line-height:1.35}.row:hover{background:var(--soft)}
+.row i{width:11px;height:11px;border-radius:50%;margin-top:5px}.row b{font-weight:550}.row small{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+.lead{font-size:26px;line-height:1.15;letter-spacing:-.02em;font-weight:650;margin:0 0 10px}
+.grade{margin:14px 0;padding:14px 16px;border-radius:13px;background:var(--soft)}
+.grade b{display:flex;gap:9px;align-items:center;font-weight:600;font-size:16px;margin-bottom:3px}.grade b i{width:13px;height:13px;border-radius:50%}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 5px}.meter i{height:7px;border-radius:4px;background:var(--line)}.ends{display:flex;justify-content:space-between}
+#db h3{font-size:23px;line-height:1.16;letter-spacing:-.02em;font-weight:650;margin:4px 0 6px}
+#db h4{font-size:15px;font-weight:600;margin:20px 0 3px}#db p{margin:0 0 6px}
+dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:7px 12px;margin:18px 0 0;font-size:14.5px;line-height:1.4}dt{color:var(--mute)}dd{margin:0}
+.tl{list-style:none;margin:8px 0 0;padding:0}.tl li{position:relative;padding:0 0 14px 20px;font-size:14.5px;line-height:1.42}.tl li::before{content:"";position:absolute;left:0;top:6px;width:9px;height:9px;border-radius:50%;background:var(--red)}.tl li::after{content:"";position:absolute;left:4px;top:18px;bottom:-3px;width:1.500px;background:var(--line)}.tl li:last-child::after{display:none}.tl b{font-weight:550;display:block}
+.src{display:block;padding:11px 14px;border-radius:11px;background:var(--soft);margin-top:7px;text-decoration:none;color:inherit;font-size:14.5px;line-height:1.35}a.src:hover b{text-decoration:underline}.src b{font-weight:550}.src span{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+#tip{position:fixed;left:0;top:0;max-width:280px;padding:9px 13px;border-radius:11px;background:light-dark(#15181c,#f2f3f4);color:light-dark(#fff,#15181c);font-size:14px;line-height:1.35;pointer-events:none;opacity:0;z-index:5;box-shadow:var(--sh)}#tip small{display:block;opacity:.75;font-size:13px}#tip.on{opacity:1}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--sea);z-index:9;transition:opacity .4s}#load div{width:190px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}#load i{display:block;height:100%;width:5%;background:var(--red);transition:width .3s}#load.gone{opacity:0;pointer-events:none}
+dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(100% - 32px);max-height:86vh;overflow:auto;background:var(--solid);color:var(--ink);box-shadow:var(--sh)}dialog::backdrop{background:#0009}dialog h2{font-size:25px;letter-spacing:-.02em;margin:0 0 10px}dialog h3{margin:18px 0 3px;font-size:16px;font-weight:600}
+.pri{height:46px;padding:0 24px;border-radius:12px;background:var(--ink);color:var(--solid);font-weight:600;margin-top:20px}
+#mob,#done{display:none}
+@media(max-width:1100px){#go button:nth-child(n+4):not(:last-child){display:none}.drawn #go{visibility:hidden}}
+@media(max-width:860px){
+#mob{display:flex;left:10px;right:10px;top:10px;padding:9px 9px 9px 16px;align-items:center;gap:10px}#mob div{flex:1;font-weight:650;font-size:17px;letter-spacing:-.02em;line-height:1.2}#mob small{display:block;font-size:13px;color:var(--mute);font-weight:400;letter-spacing:0}
+#fb{height:44px;padding:0 18px;border-radius:11px;background:var(--ink);color:var(--solid);font-weight:600}
+#side{display:none;inset:0;width:auto;max-height:none;border-radius:0;z-index:4;background:var(--solid);padding-bottom:90px}.filters #side{display:block}#done{display:block;position:fixed;left:16px;right:16px;bottom:16px;height:50px}
+#go{top:82px;right:auto;left:10px;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}#go button,#go button:nth-child(n+4):not(:last-child){display:block;flex:none}#zoom{display:none}.drawn #go{right:auto}
+#time{left:10px;right:10px;bottom:10px;height:154px;padding:12px 16px 8px;grid-template:auto minmax(0,1fr)/44px minmax(0,1fr);gap:6px 12px}#play{width:44px;height:44px}#tw{grid-column:1/3;height:80px}#n{font-size:24px}#cap{margin-top:1px}#cap .txt{margin-left:4px}
+#draw{left:0;right:0;bottom:0;top:auto;width:auto;height:66%;border-radius:20px 20px 0 0;z-index:3}#draw.shut{transform:translateY(105%)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="map" aria-label="Map of incidents"></div><canvas id="dots" aria-hidden="true"></canvas><div id="big" aria-hidden="true"></div>
+<div id="mob" class="card"><div>Incidents linked to Russia<small id="mc">Loading</small></div><button id="fb">Filters</button></div>
+<div id="side" class="card">
+<h1>Incidents linked to Russia</h1><p class="up" id="up">1991 to 2026</p>
+<p class="say">Each dot is one incident that a public source linked to Russia. That is an allegation, not a verdict, and the colour shows how strong it is. <button id="about">How to read this</button></p>
+<h2>Evidence for the link <button class="txt" id="reset" hidden>Clear filters</button></h2><div class="mix" id="mix"></div><div id="fs"></div>
+<div id="find"><input id="q" type="search" placeholder="Search incidents or places" aria-label="Search incidents"><select id="cty" aria-label="Country"><option value="">All countries</option></select></div>
+<h2>Type</h2><div class="chips" id="fc"></div>
+<h2>Place</h2><div class="chips" id="fp"></div>
+<p class="sm">Modelled on Institute for the Study of War maps. Not made by, reviewed by or affiliated with ISW. Base map: Natural Earth.</p>
+<button class="pri" id="done">Show the map</button></div>
+<div id="go" class="card"></div>
+<div id="zoom" class="card"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
+<div id="draw" class="card shut"><div id="dh"><button class="ib" id="back" hidden>Back</button><strong id="dt"></strong><button class="ib" id="zoomto">Zoom in</button><button class="ib" id="close">Close</button></div><div id="db"></div></div>
+<div id="time" class="card"><button id="play" aria-label="Play the timeline"></button><div><div id="n">0</div><div id="cap"><span id="span"></span> <button class="txt" id="listall">List</button></div></div>
+<div id="tw"><div id="win"><b id="y0" role="slider" tabindex="0" aria-label="From year"></b><b id="y1" role="slider" tabindex="0" aria-label="To year"></b></div><div id="bars" style="pointer-events:none"></div><div id="yrs"></div></div></div>
+<div id="tip"></div>
+<div id="load"><span id="lt">Loading 36 years of incidents</span><div><i id="lb"></i></div></div>
+<dialog id="dlg"><h2>How to read this map</h2>
+<p>An incident is included when a public source alleged, suggested, discussed or denied Russian involvement. Inclusion never means that Russia was responsible.</p>
+<h3>Dots</h3><p>One dot is one incident. A filled dot belongs to the town it sits on. A hollow dot is approximate: the source names only a region or a sea area. Dots at the same town are packed around it, so a wide pile means many incidents there, not a wide area. An incident with several places has a dot at each.</p>
+<h3>Shaded countries</h3><p>Some incidents are known only to a country, such as a cyberattack on a ministry's website. They have no dot. The country is shaded red instead, darker for more, and the number next to its name counts them. Click the country to read them.</p>
+<h3>Colours</h3><p>The colour grades the public evidence for the link to Russia. It doesn't grade how serious the incident was.</p>
+<p id="tierp" style="margin-top:14px"></p>
+<h3>What it can't show</h3><p>More dots can mean more reporting or more research there, not more activity. Years before about 2010 are thin because old news is hard to find online. A series, such as a week of attacks by one group, counts once, in the year it began.</p>
+<p>Open warfare in Ukraine since 2014 and in Georgia in 2008 is left out: fighting at the front, shelling, and missile and drone strikes.</p>
+<p>Summaries and quoted words come from automated reading of the sources and have not all been compared with the original pages. Check the originals before citing a case.</p>
+<p>Borders follow Natural Earth's Dutch edition, which shows Crimea as part of Ukraine and Kosovo as a separate country.</p>
+<button class="pri" id="dlgx">Close</button></dialog>
+<script src="maplibre-gl.js"></script><script src="topojson-client.js"></script><script src="map.js"></script>
+</body></html>
