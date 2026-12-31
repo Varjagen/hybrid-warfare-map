@@ -1,5 +1,9 @@
 {
 const $=id=>document.getElementById(id);
+// Website only: index.html loads this file as map.js?v=<version>, and every data file is asked for with the same version
+const V=/[?&]v=(\w+)/.exec(document.currentScript?.src||'')?.[1]||'',Q=V?'?v='+V:'';
+function fresh(){if(V)fetch('version.json?'+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{const u=new URL(location.href);if(j.v&&j.v!==V&&u.searchParams.get('v')!==j.v){u.searchParams.set('v',j.v);location.replace(u)}}).catch(()=>{})}
+fresh();addEventListener('pageshow',e=>e.persisted&&fresh());
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Link strength groups. codes = R-codes of the database
 const STR=[{n:'Court finding or strong evidence',codes:[1,2]},{n:'Blamed by officials',codes:[3,4]},{n:'Suspected or possible',codes:[5]},{n:'Speculation or thin sourcing',codes:[6,0]},{n:'Contradicted or withdrawn',codes:[7,8]}];
@@ -256,7 +260,7 @@ function list(rs,name,o){
 }
 $('db').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)show(b.dataset.i,last)});
 const cache={};
-const chunk=k=>cache[k]??=fetch(`details-${k}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[k];throw e});
+const chunk=k=>cache[k]??=fetch(`details-${k}.json${Q}`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[k];throw e});
 const focus=(ll,z)=>map.easeTo({center:ll,zoom:z,padding:pad(),duration:calm?0:1000});
 async function show(id,from){
   const r=byId.get(id);if(!r)return;if(!from)last=null;sel=r;const q=r.p[0];mark(q[2]===3?'c':q[2]===1?'r':'',q[4]);
@@ -282,7 +286,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){document.bod
 
 /* ---------- start ---------- */
 const ICON={};for(const k in CAT)ICON[k]=new Path2D(CAT[k][1]);
-const get=n=>fetch(n+'.json').then(r=>{if(!r.ok)throw new Error(n);return r.json()});
+const get=n=>fetch(n+'.json'+Q).then(r=>{if(!r.ok)throw new Error(n);return r.json()});
 const feat=t=>topojson.feature(t,Object.values(t.objects)[0]);
 async function start(saved){
   try{
@@ -298,7 +302,7 @@ async function start(saved){
     const T=new Map;for(const r of[...D].sort((a,b)=>a.s-b.s))for(const p of r.p){const k=p[0]+','+p[1]+','+(p[2]===3?p[4]:p[2]?1:0);let w=T.get(k);if(!w)T.set(k,w={la:p[0],lo:p[1],n:p[3]||'',t:p[2],cc:p[2]===3?p[4]:null,d:[],m:merc(p[0],p[1],0)});const d={r,w,t:p[2],a:0,ox:0,oy:0};w.d.push(d);dots.push(d)}
     towns=[...T.values()];names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     const none=['==',['get','c'],'-'],fc=f=>({type:'geojson',data:f,tolerance:.2});
-    const img=(n,b)=>({type:'image',url:new URL(`relief-${n}.webp`,document.baseURI).href,coordinates:[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]]});
+    const img=(n,b)=>({type:'image',url:new URL(`relief-${n}.webp${Q}`,document.baseURI).href,coordinates:[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]]});
     map=new maplibregl.Map({container:'map',attributionControl:false,minZoom:.6,maxZoom:10.500,dragRotate:false,pitchWithRotate:false,renderWorldCopies:false,fadeDuration:0,bounds:[[HOME[0],HOME[1]],[HOME[2],HOME[3]]],fitBoundsOptions:{padding:pad()},
       style:{version:8,projection:{type:'globe'},sources:{c:{...fc(LAND),promoteId:'c'},a1:fc(feat(li)),lakes:fc(feat(la)),r:fc(feat(rg)),hw:img('world',[-180,-60,180,82]),he:img('europe',[-25,33,65,72])},
       layers:[{id:'bg',type:'background'},{id:'land',type:'fill',source:'c',paint:{'fill-antialias':false}},{id:'hill-world',type:'raster',source:'hw'},{id:'hill-europe',type:'raster',source:'he'},
