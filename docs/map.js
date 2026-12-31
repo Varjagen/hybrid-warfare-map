@@ -17,7 +17,7 @@ E:['Information and influence','M3 9v6h4l8 5V4L7 9zM17 8c2 1 2 7 0 8zM19 5c4 3 4
 F:['Sea, air and navigation','M12 2c1 0 1.500 1.500 1.500 3v4l8 5v2l-8-2.500V18l2.500 2v1.500L12 20.500 8 21.500V20l2.500-2v-4.500L2.500 16v-2l8-5V5C10.500 3.500 11 2 12 2z'],
 G:['Coercion and destabilisation','M12 2 1.500 21h21zM11 9h2v6h-2zm0 7.500h2v2h-2z'],
 H:['Killings and other','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm-1 3h2v5h5v2h-5v5h-2v-5H6v-2h5z']};
-const TIER=['Exact town','Region only','Sea area','Country only'];
+const TIER=['Exact town','Region only','Sea area','Exact place unknown'];
 const W={confirmed:'Confirmed',strongly_corroborated:'Strongly corroborated',reported_unverified:'Reported, not verified',disputed:'Disputed',disproven:'Shown not to have happened',unknown:'Unknown'};
 const words=s=>{s=String(s||'').replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
 const REL={direct_government:'The Russian government',intelligence_service:'A Russian intelligence service',military:'The Russian military',state_sponsored_non_state_actor:'A group backed by the state',criminal_proxy:'Criminals hired as proxies',ideologically_motivated_individual:'A sympathiser, no tasking alleged',russian_linked_organisation:'An organisation linked to Russia',russian_nationals_no_state_link:'Russian nationals, no state link alleged',unspecified:'Not specified'};
@@ -29,7 +29,8 @@ const num=n=>n.toLocaleString('en-GB');
 const INV={closed_other_cause:'Closed, another cause found',closed_no_suspect:'Closed without a suspect',convicted_first_instance:'Convicted, first instance',none_known:'None known'};
 let D=[],META,LAND,REG,LAB,byId=new Map,MAXY=2026;
 const S={s:new Set(STR.keys()),c:new Set(Object.keys(CAT)),p:new Set([0,1,2]),q:'',cc:'',y0:1991,y1:2026};
-const PK=[[0],[1,2],[3]],PN=['Exact town','Region or sea','Country only'];   // place filter groups
+const PK=[[0],[1,2],[3]],PN=['Exact town','Region or sea','Place unknown'];   // place filter groups
+const GLYPH=['<circle cx="12" cy="12" r="8"/>','<circle cx="12" cy="12" r="6.500" fill="none" stroke="currentColor" stroke-width="4"/>','<rect x="5" y="5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="4"/>'];
 const narrow=()=>innerWidth<=860;
 
 /* ---------- filtering ---------- */
@@ -65,7 +66,7 @@ function facets(){
   $('mix').innerHTML=STR.map((x,i)=>`<i style="background:${col(i)};flex:${S.s.has(i)?s[i]||0:0} 0 0"></i>`).join('');
   $('fs').innerHTML=STR.map((x,i)=>`<button class="f" data-k="s" data-v="${i}" aria-pressed="${S.s.has(i)}"><i style="background:${col(i)}"></i>${x.n}<span>${num(s[i]||0)}</span></button>`).join('');
   $('fc').innerHTML=Object.entries(CAT).map(([k,x])=>`<button class="chip" data-k="c" data-v="${k}" aria-pressed="${S.c.has(k)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${x[1]}"/></svg>${x[0]}<span>${num(c[k]||0)}</span></button>`).join('');
-  $('fp').innerHTML=PN.map((x,i)=>`<button class="chip" data-k="p" data-v="${i}" aria-pressed="${S.p.has(i)}">${x}<span>${num(p[i]||0)}</span></button>`).join('');
+  $('fp').innerHTML=PN.map((x,i)=>`<button class="chip" data-k="p" data-v="${i}" aria-pressed="${S.p.has(i)}"><svg viewBox="0 0 24 24" aria-hidden="true">${GLYPH[i]}</svg>${x}<span>${num(p[i]||0)}</span></button>`).join('');
   if(at)$('side').querySelector(`[data-k="${at[0]}"][data-v="${at[1]}"]`)?.focus({preventScroll:true});
 }
 $('side').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;b.focus();
@@ -119,7 +120,7 @@ $('go').innerHTML=Object.keys(VIEWS).map(k=>`<button>${k}</button>`).join('');
 $('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
 $('zoom').onclick=e=>{if(e.target.ariaLabel==='Zoom in')map.zoomIn();else if(e.target.ariaLabel)map.zoomOut()};
 function hatch(c){const v=document.createElement('canvas');v.width=v.height=16;const g=v.getContext('2d');g.strokeStyle=c;g.lineWidth=2.500;for(const o of[-16,0,16]){g.beginPath();g.moveTo(o,16);g.lineTo(o+16,0);g.stroke()}return g.getImageData(0,0,16,16)}
-const tn=k=>['interpolate',['linear'],['coalesce',['feature-state','n'],0],0,0,1,.05*k,10,.11*k,35,.19*k,75,.29*k];
+const tn=k=>['interpolate',['linear'],['coalesce',['feature-state','n'],0],0,0,1,.05*k,30,.11*k,100,.19*k,250,.29*k];
 const tint=()=>['interpolate',['linear'],['zoom'],4.500,tn(1),7,tn(.4)];
 function paint(){const p=P;if(!map?.getLayer('land'))return;
   const s=(l,k,v)=>map.setPaintProperty(l,k,v);
@@ -131,9 +132,9 @@ function paint(){const p=P;if(!map?.getLayer('land'))return;
 let KNOWN=new Set;
 function rethem(){P=PAL[isDark()?'dark':'light'];paint();repaint()}
 mq.addEventListener('change',rethem);new MutationObserver(rethem).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-const cFeat={},only={};
-function shade(){for(const k in only)only[k]=0;for(const r of cur)for(const p of r.p)if(p[2]===3&&tierOn(3))only[p[4]]=(only[p[4]]||0)+1;
-  for(const k in only)map.setFeatureState({source:'c',id:k},{n:only[k]})}
+const cFeat={},only={},all={};
+function shade(){for(const k in only)only[k]=0;for(const k in all)all[k]=0;for(const r of cur){for(const c of r.n)all[c]=(all[c]||0)+1;for(const p of r.p)if(p[2]===3&&tierOn(3))only[p[4]]=(only[p[4]]||0)+1}
+  for(const k in all)map.setFeatureState({source:'c',id:k},{n:all[k]})}
 const rings=f=>f.geometry.type==='Polygon'?[f.geometry.coordinates]:f.geometry.coordinates;
 const box=r=>{let b=[180,90,-180,-90];for(const[x,y]of r)b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)];return b};
 const area=r=>{let a=0;for(let i=0,j=r.length-1;i<r.length;j=i++)a+=(r[j][0]-r[i][0])*(r[j][1]+r[i][1]);return Math.abs(a)*Math.cos(r[0][1]*Math.PI/180)};
@@ -148,13 +149,15 @@ const merc=(la,lo,z)=>{const s=512*2**z;return[(lo+180)/360*s,(.5-Math.log(Math.
 function layout(z){ // pack dots around their towns at one zoom step, then push overlapping piles apart
   const key=z+'|'+layoutKey;if(layouts.has(key))return layouts.get(key);
   if(layouts.size>12)layouts.clear();
-  const live=timer?dots:dots.filter(d=>d.r.on&&tierOn(d.t)),step=rad(z)*2+(z<4?.5:1.200),n=live.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),seat=new Map;
-  live.forEach((d,i)=>{const k=seat.get(d.w)||0;seat.set(d.w,k+1);const[x,y]=d.w.m,s=2**z,a=k*2.39996,q=step*.56*Math.sqrt(k);HX[i]=x*s;HY[i]=y*s;X[i]=HX[i]+q*Math.cos(a);Y[i]=HY[i]+q*Math.sin(a)});
+  const live=timer?dots:dots.filter(d=>d.r.on&&tierOn(d.t)),step=rad(z)*2+(z<4?.5:1.200),n=live.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),seat=new Map,off=new Map,cnt=new Map;
+  for(const d of live)cnt.set(d.w,(cnt.get(d.w)||0)+1);
+  for(const w of towns)if(w.t===3&&cnt.has(w)){let near=0;for(const v of towns)if(v.t===0&&cnt.has(v)&&Math.hypot(v.la-w.la,v.lo-w.lo)<.25)near=Math.max(near,cnt.get(v));const b=cFeat[w.cc]?.box,c=b?merc((b[1]+b[3])/2,(b[0]+b[2])/2,0):w.m,dx=c[0]-w.m[0],dy=c[1]-w.m[1],h=Math.hypot(dx,dy)||1,q=step*(.56*(Math.sqrt(near)+Math.sqrt(cnt.get(w)))+.9);off.set(w,h>1e-6?[dx/h*q,dy/h*q]:[q,0])}
+  live.forEach((d,i)=>{const k=seat.get(d.w)||0;seat.set(d.w,k+1);const[x,y]=d.w.m,s=2**z,a=k*2.39996,q=step*.56*Math.sqrt(k);const o=off.get(d.w)||REST;HX[i]=x*s+o[0];HY[i]=y*s+o[1];X[i]=HX[i]+q*Math.cos(a);Y[i]=HY[i]+q*Math.sin(a)});
   for(let it=0;it<34;it++){const G=new Map,c=step;for(let i=0;i<n;i++){const k=Math.floor(X[i]/c)*4e6+Math.floor(Y[i]/c);(G.get(k)||G.set(k,[]).get(k)).push(i)}
     const pull=.05*(1-it/34);
     for(let i=0;i<n;i++){X[i]+=(HX[i]-X[i])*pull;Y[i]+=(HY[i]-Y[i])*pull;const cx=Math.floor(X[i]/c),cy=Math.floor(Y[i]/c);
       for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const L=G.get((cx+a)*4e6+cy+b);if(L)for(const j of L)if(j>i){let dx=X[j]-X[i],dy=Y[j]-Y[i],q=dx*dx+dy*dy;if(q<step*step){q=Math.sqrt(q)||.01;const m=(step-q)/q*.5;dx=dx*m||.1;dy*=m;X[i]-=dx;Y[i]-=dy;X[j]+=dx;Y[j]+=dy}}}}}
-  const o=new Map;live.forEach((d,i)=>o.set(d,[X[i]-HX[i],Y[i]-HY[i]]));layouts.set(key,o);return o;
+  const o=new Map;live.forEach((d,i)=>o.set(d,[X[i]-d.w.m[0]*2**z,Y[i]-d.w.m[1]*2**z]));layouts.set(key,o);return o;
 }
 const repaint=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
 const REST=[0,0];
@@ -164,16 +167,17 @@ function draw(){
   const z=map.getZoom(),z0=Math.max(1,Math.min(10,Math.floor(z))),f=Math.max(0,Math.min(1,z-z0)),A=layout(z0),B=f>.01&&z0<10?layout(z0+1):A,r=rad(z),T=map.transform;
   g.clearRect(0,0,W2,H2);let moving=false;
   for(const w of towns){w.v=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.v=p.x>-90&&p.y>-90&&p.x<W2+90&&p.y<H2+90}
-  const Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
+  const Q=[[],[],[],[],[]],H=[[],[],[],[],[]],U=[[],[],[],[],[]];
   for(const d of dots){const on=d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
     const a=A.get(d)||B.get(d)||REST,b=B.get(d)||a,ox=a[0]+(b[0]-a[0])*f,oy=a[1]+(b[1]-a[1])*f;
     if(d.a===0){d.ox=ox;d.oy=oy;continue}
     const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
-    if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t?H:Q)[d.r.s].push(d)}
+    if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t===3?U:d.t?H:Q)[d.r.s].push(d)}
   const disc=(L,k)=>{g.beginPath();for(const d of L){const q=(r+k)*d.a;if(q<=0)continue;g.moveTo(d.x+q,d.y);g.arc(d.x,d.y,q,0,6.2832)}};
-  g.fillStyle=P.gap;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
-  for(let i=4;i>=0;i--){g.fillStyle=P.s[i];disc(Q[i],0);g.fill();const lw=Math.max(1.100,r*.36);g.strokeStyle=P.s[i];g.lineWidth=lw;disc(H[i],-lw/2);g.stroke()}
-  if(r>=7){for(const L of[Q,H])for(const M of L)for(const d of M){const s=r*1.250/24;g.save();g.translate(d.x-12*s,d.y-12*s);g.scale(s,s);g.fillStyle=L===H?P.s[d.r.s]:P.gap;g.fill(ICON[d.r.c],'evenodd');g.restore()}}
+  const sq=(L,k)=>{g.beginPath();for(const d of L){const q=(r*.9+k)*d.a;if(q>0)g.rect(d.x-q,d.y-q,q*2,q*2)}};
+  g.fillStyle=P.gap;sq(U.flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
+  for(let i=4;i>=0;i--){g.fillStyle=P.s[i];disc(Q[i],0);g.fill();const lw=Math.max(1.100,r*.36);g.strokeStyle=P.s[i];g.lineWidth=lw;disc(H[i],-lw/2);g.stroke();sq(U[i],-lw/2);g.stroke()}
+  if(r>=7){for(const L of[Q,H,U])for(const M of L)for(const d of M){const s=r*1.250/24;g.save();g.translate(d.x-12*s,d.y-12*s);g.scale(s,s);g.fillStyle=L!==Q?P.s[d.r.s]:P.gap;g.fill(ICON[d.r.c],'evenodd');g.restore()}}
   const mark=(d,w)=>{if(d.vis){g.beginPath();g.arc(d.x,d.y,r+w,0,6.2832);g.strokeStyle=P.ink;g.lineWidth=2;g.stroke()}};
   if(sel)for(const d of dots)if(d.r===sel)mark(d,4);
   if(hot)for(const d of hot)mark(d,hot.length>1?.5:2.500);
@@ -194,6 +198,8 @@ function pick(){
     let best=null,bc=1e9;c.pts.forEach(([x,y],i)=>{const p=map.project([x,y]);if(!free(p.x-w/2-4,p.y)||!free(p.x+w/2+4,p.y))return;const q=[p.x-w/2-3,p.y-h/2-2,p.x+w/2+3,p.y+h/2+2];if(hit(q))return;const k=cost(...q)*(z<5?5:9)+(i?6+Math.hypot(p.x-c.lx,p.y-c.ly)*.02:0);if(k<bc){bc=k;best=[x,y,q]}});
     if(best&&bc<(n?1e9:14)){taken.push(best[2]);labels.push({lo:best[0],la:best[1],t,n,fs,k:'c',cc:c.c})}
   }
+  if(z>=4.300)for(const w of towns){if(!w.v||!w.live||w.t!==3)continue;let low=-1e9,cx=0,m=0;for(const d of w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
+    const t='Place unknown',x=cx/m,y=low+r+9,q=[x-36,y-7,x+36,y+7];if(!free(x,y)||hit(q)||cost(q[0]+10,q[1]+2,q[2]-10,q[3])>(z<6?2:5))continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t,dx:x-w.x,dy:y-w.y,fs:10.500,k:'u'})}
   if(z>=4.300)for(const w of[...towns].sort((a,b)=>b.live-a.live)){if(!w.v||!w.live||w.t||!free(w.x,w.y))continue;let low=w.y,cx=0,m=0;for(const d of w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
     const dy=low-w.y+r+9,tw=w.n.length*5.900,q=[w.x-tw/2-4,w.y+dy-8,w.x+tw/2+4,w.y+dy+8];if(hit(q)||cost(q[0]+8,q[1]+2,q[2]-8,q[3])>(z<6?2:5)+w.live*.25)continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t:w.n,dy,fs:11,k:'t'});if(labels.length>90)break}
   if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:10.500,k:'b'});if(labels.length>130)break}
@@ -203,8 +209,8 @@ let names=new Set;
 const settle=()=>{clearTimeout(labT);labT=setTimeout(()=>{for(const w of towns)w.live=w.d.reduce((s,d)=>s+(d.r.on&&tierOn(d.t)?1:0),0);pick()},timer?0:260)};
 function text2(z){
   g.textBaseline='middle';g.lineJoin='round';
-  for(const l of labels){if(map.transform.isLocationOccluded?.({lng:l.lo,lat:l.la}))continue;const p=map.project([l.lo,l.la]),y=p.y+(l.dy||0);l.x=p.x;l.y=y;
-    g.font=`${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,x=p.x-w/2;
+  for(const l of labels){if(map.transform.isLocationOccluded?.({lng:l.lo,lat:l.la}))continue;const p=map.project([l.lo,l.la]),y=p.y+(l.dy||0);l.x=p.x;l.y=y;if(l.dx)p.x+=l.dx;
+    g.font=`${l.k==='u'?'italic ':''}${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,x=p.x-w/2;
     g.lineWidth=l.k==='c'?3.500:3;g.strokeStyle=P.halo;g.strokeText(l.t,x,y);g.fillStyle=l.k==='c'?P.ink:l.k==='t'?P.ink:P.mute;g.globalAlpha=l.k==='b'?.8:1;g.fillText(l.t,x,y);g.globalAlpha=1;
     l.w=w/2}
 }
@@ -220,13 +226,13 @@ function over(e){
   if(c!==hc){map.setFilter('hover',['==',['get','c'],c||'-']);hc=c}
   if((h?.[0])!==(hot?.[0])||h?.length!==hot?.length){hot=h;repaint()}
   map.getCanvas().style.cursor=h||c?'pointer':'';const t=$('tip');if(!h&&!c){t.className='';return}
-  if(h?.length===1){const r=h[0].r;t.innerHTML=`${esc(r.t)}<small>${esc(when(r))}. ${STR[r.s].n}.</small>`}
-  else if(h)t.innerHTML=`${esc(h[0].w.n)}<small>${h.length} incidents</small>`;
-  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents${only[c]?`. ${num(only[c])} of them ${only[c]===1?'has':'have'} no exact place, so ${only[c]===1?'it is':'they are'} shown as red shading instead of ${only[c]===1?'a dot':'dots'}`:''}. Click to read.</small>`;
+  if(h?.length===1){const r=h[0].r;t.innerHTML=`${esc(r.t)}<small>${esc(when(r))}. ${STR[r.s].n}.${h[0].t===3?` Somewhere in ${esc(h[0].w.n)}, exact place unknown.`:''}</small>`}
+  else if(h)t.innerHTML=`${esc(h[0].w.n)}<small>${h.length} incidents${h[0].t===3?', exact place unknown':''}</small>`;
+  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents${only[c]?`, ${num(only[c])} with no exact place`:''}. Click to read.</small>`;
   t.className='on';const w=t.offsetWidth,hh=t.offsetHeight;t.style.transform=`translate(${Math.min(innerWidth-w-8,Math.max(8,x+14))}px,${y+18+hh>innerHeight?y-hh-12:y+18}px)`;
 }
 function click(e){$('tip').className='';const{x,y}=e.point,h=under(x,y,rad(map.getZoom())+(narrow()?9:3));
-  if(h){last=null;if(narrow()?y>innerHeight*.3:x>innerWidth-450)setTimeout(()=>focus([h[0].w.lo,h[0].w.la],map.getZoom()),0);return h.length===1?show(h[0].r.i,null):list(h.map(d=>d.r),h[0].w.n,{ll:[h[0].w.lo,h[0].w.la]})}
+  if(h){last=null;if(narrow()?y>innerHeight*.3:x>innerWidth-450)setTimeout(()=>focus([h[0].w.lo,h[0].w.la],map.getZoom()),0);return h.length===1?show(h[0].r.i,null):list(h.map(d=>d.r),h[0].w.n+(h[0].t===3?', exact place unknown':''),{ll:[h[0].w.lo,h[0].w.la]})}
   const c=lab(x,y)||land(e.point);if(c&&cFeat[c]?.tot)country(c);else shut()}
 function country(c){const L=cur.filter(r=>r.n.includes(c)),o=L.filter(r=>r.p.some(p=>p[2]===3&&p[4]===c)&&tierOn(3)),s=new Set(o);
   if(L.length)list([...o,...L.filter(r=>!s.has(r))],META.countries[c],{cc:c,split:o.length});frame(c)}
@@ -245,7 +251,7 @@ function list(rs,name,o){
   open(`${num(s.length)} incidents`,false);$('zoomto').hidden=!(o.cc||o.ll);$('zoomto').onclick=()=>o.cc?frame(o.cc):focus(o.ll,8);history.replaceState(null,'','#');
   const c=STR.map((_,i)=>s.filter(r=>r.s===i).length);
   $('db').innerHTML=`<p class="lead">${esc(name)}</p><div class="mix">${c.map((v,i)=>v?`<i title="${STR[i].n}: ${v}" style="background:${col(i)};flex:${v} 0 0"></i>`:'').join('')}</div><div id="rows"></div><button class="txt" id="more" style="height:44px">Show more</button>`;
-  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>No exact place (${k})</h4><p class="sm">The sources name only the country, so ${k===1?'this one has no dot':'these have no dots'} here.</p>`;if(k&&n===k)h+=`<h4>Shown as dots (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
+  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>No exact place (${k})</h4><p class="sm">The sources name only the country. ${k===1?'The square stands':'The squares stand'} beside the capital, but nothing says ${k===1?'it':'they'} happened there.</p>`;if(k&&n===k)h+=`<h4>With a town, region or sea area (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
   add();$('more').onclick=add;repaint();
 }
 $('db').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)show(b.dataset.i,last)});
@@ -257,7 +263,7 @@ async function show(id,from){
   const k=[4,3,2,1,0][r.s];
   const head=`<h3>${esc(r.t)}</h3><p class="sm" style="font-size:14.5px">${esc(when(r))}. ${esc(at(r))}</p>
   <div class="grade"><b><i style="background:${col(r.s)}"></i>${STR[r.s].n}</b>${CODE['R'+r.a]}${r.s<4?`<div class="meter" aria-hidden="true">${[1,2,3,4].map(i=>`<i style="${i<=k?`background:${col(r.s)}`:''}"></i>`).join('')}</div><div class="ends sm"><span>Weak link</span><span>Strong link</span></div>`:''}</div>`;
-  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
+  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${p[2]===3?'exact place unknown, the square beside the capital is only a stand-in':TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
   open('Incident '+id,!!from);$('zoomto').hidden=false;$('zoomto').onclick=()=>q[2]===3?frame(q[4]):focus([q[1],q[0]],[9,6.500,5.500][q[2]]);
   $('db').innerHTML=head+facts+'</dl><p id="wait" class="sm" style="margin-top:14px">Loading the details</p>';history.replaceState(null,'','#'+id);repaint();
   let x;try{x=(await chunk(Math.floor(r.ix/META.chunk))).find(d=>d.i===id)}catch{if(sel===r&&$('wait'))$('wait').textContent='The details could not be loaded. Close this and try again.';return}
@@ -289,7 +295,7 @@ async function start(saved){
     for(const f of LAND.features){const c=f.properties.c;if(!cc[c]||!f.geometry||cFeat[c])continue;const r=rings(f).map(p=>p[0]).sort((a,b)=>area(b)-area(a))[0],b=c==='RU'?[28,43,135,72]:box(r),pts=[],n=11;
       const cx=c==='RU'?48:(b[0]+b[2])/2,cy=c==='RU'?57:(b[1]+b[3])/2;for(let i=1;i<n;i++)for(let j=1;j<n;j++){const x=b[0]+(b[2]-b[0])*i/n,y=b[1]+(b[3]-b[1])*j/n;if(inside(x,y,r))pts.push([x,y])}
       pts.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-cy)-Math.hypot(q[0]-cx,q[1]-cy));if(!pts.length)pts.push([cx,cy]);cFeat[c]={c,box:b,pts,tot:cc[c],lx:0,ly:0}}
-    const T=new Map;for(const r of[...D].sort((a,b)=>a.s-b.s))for(const p of r.p)if(p[2]<3){const k=p[0]+','+p[1]+','+(p[2]?1:0);let w=T.get(k);if(!w)T.set(k,w={la:p[0],lo:p[1],n:p[3]||'',t:p[2],d:[],m:merc(p[0],p[1],0)});const d={r,w,t:p[2],a:0,ox:0,oy:0};w.d.push(d);dots.push(d)}
+    const T=new Map;for(const r of[...D].sort((a,b)=>a.s-b.s))for(const p of r.p){const k=p[0]+','+p[1]+','+(p[2]===3?p[4]:p[2]?1:0);let w=T.get(k);if(!w)T.set(k,w={la:p[0],lo:p[1],n:p[3]||'',t:p[2],cc:p[2]===3?p[4]:null,d:[],m:merc(p[0],p[1],0)});const d={r,w,t:p[2],a:0,ox:0,oy:0};w.d.push(d);dots.push(d)}
     towns=[...T.values()];names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     const none=['==',['get','c'],'-'],fc=f=>({type:'geojson',data:f,tolerance:.2});
     const img=(n,b)=>({type:'image',url:new URL(`relief-${n}.webp`,document.baseURI).href,coordinates:[[b[0],b[3]],[b[2],b[3]],[b[2],b[1]],[b[0],b[1]]]});
