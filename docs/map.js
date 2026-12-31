@@ -189,14 +189,14 @@ function pick(){
   const L0=narrow()?0:356,B0=H2-(narrow()?165:142),free=(x,y)=>x>L0&&x<W2-10&&y>20&&y<B0&&!map.transform.isLocationOccluded?.(map.unproject([x,y]));
   const cs=Object.values(cFeat).filter(c=>c.tot).sort((a,b)=>(only[b.c]||0)-(only[a.c]||0)||b.tot-a.tot);
   if(z<8.500)for(const c of cs){
-    const n=only[c.c]||0,fs=z<3?12:Math.min(15.500,12.500+Math.min(3,n/18)),t=META.countries[c.c].replace(' of America','').replace('Bosnia and Herzegovina','Bosnia'),w=t.length*fs*.56+(n?String(n).length*8+20:0),h=n?20:16;
+    const n=only[c.c]||0,fs=z<3?10.500:11.500,t=META.countries[c.c].replace(' of America','').replace('Bosnia and Herzegovina','Bosnia'),w=t.length*fs*.56,h=15;
     const a=map.project([c.box[0],c.box[3]]),b=map.project([c.box[2],c.box[1]]),wide=Math.abs(b.x-a.x);if(wide<w*(n?.4:.8))continue;
     let best=null,bc=1e9;c.pts.forEach(([x,y],i)=>{const p=map.project([x,y]);if(!free(p.x-w/2-4,p.y)||!free(p.x+w/2+4,p.y))return;const q=[p.x-w/2-3,p.y-h/2-2,p.x+w/2+3,p.y+h/2+2];if(hit(q))return;const k=cost(...q)*(z<5?5:9)+(i?6+Math.hypot(p.x-c.lx,p.y-c.ly)*.02:0);if(k<bc){bc=k;best=[x,y,q]}});
     if(best&&bc<(n?1e9:14)){taken.push(best[2]);labels.push({lo:best[0],la:best[1],t,n,fs,k:'c',cc:c.c})}
   }
   if(z>=4.300)for(const w of[...towns].sort((a,b)=>b.live-a.live)){if(!w.v||!w.live||w.t||!free(w.x,w.y))continue;let low=w.y,cx=0,m=0;for(const d of w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
-    const dy=low-w.y+r+9,tw=w.n.length*6.600,q=[w.x-tw/2-4,w.y+dy-8,w.x+tw/2+4,w.y+dy+8];if(hit(q)||cost(q[0]+8,q[1]+2,q[2]-8,q[3])>(z<6?2:5)+w.live*.25)continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t:w.n,dy,fs:12.500,k:'t'});if(labels.length>90)break}
-  if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:12,k:'b'});if(labels.length>130)break}
+    const dy=low-w.y+r+9,tw=w.n.length*5.900,q=[w.x-tw/2-4,w.y+dy-8,w.x+tw/2+4,w.y+dy+8];if(hit(q)||cost(q[0]+8,q[1]+2,q[2]-8,q[3])>(z<6?2:5)+w.live*.25)continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t:w.n,dy,fs:11,k:'t'});if(labels.length>90)break}
+  if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:10.500,k:'b'});if(labels.length>130)break}
   repaint();
 }
 let names=new Set;
@@ -204,10 +204,9 @@ const settle=()=>{clearTimeout(labT);labT=setTimeout(()=>{for(const w of towns)w
 function text2(z){
   g.textBaseline='middle';g.lineJoin='round';
   for(const l of labels){if(map.transform.isLocationOccluded?.({lng:l.lo,lat:l.la}))continue;const p=map.project([l.lo,l.la]),y=p.y+(l.dy||0);l.x=p.x;l.y=y;
-    g.font=`${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,n=l.k==='c'?only[l.cc]||0:0,nw=n?String(n).length*7.600+12:0,x=p.x-(w+(nw?nw+5:0))/2;
-    g.lineWidth=l.k==='c'?4:3.500;g.strokeStyle=P.halo;g.strokeText(l.t,x,y);g.fillStyle=l.k==='c'?P.ink:l.k==='t'?P.ink:P.mute;g.globalAlpha=l.k==='b'?.8:1;g.fillText(l.t,x,y);g.globalAlpha=1;
-    if(n){g.beginPath();g.roundRect(x+w+5,y-8.500,nw,17,8.500);g.fillStyle=P.gap;g.fill();g.strokeStyle=P.tint;g.lineWidth=1.200;g.stroke();g.fillStyle=P.tint;g.font='600 12.500px Geist,system-ui,sans-serif';g.textAlign='center';g.fillText(n,x+w+5+nw/2,y+.5);g.textAlign='left'}
-    l.w=(w+nw+5)/2}
+    g.font=`${l.k==='c'?600:l.k==='t'?500:400} ${l.fs}px Geist,system-ui,sans-serif`;const w=g.measureText(l.t).width,x=p.x-w/2;
+    g.lineWidth=l.k==='c'?3.500:3;g.strokeStyle=P.halo;g.strokeText(l.t,x,y);g.fillStyle=l.k==='c'?P.ink:l.k==='t'?P.ink:P.mute;g.globalAlpha=l.k==='b'?.8:1;g.fillText(l.t,x,y);g.globalAlpha=1;
+    l.w=w/2}
 }
 
 /* ---------- pointer ---------- */
@@ -223,7 +222,7 @@ function over(e){
   map.getCanvas().style.cursor=h||c?'pointer':'';const t=$('tip');if(!h&&!c){t.className='';return}
   if(h?.length===1){const r=h[0].r;t.innerHTML=`${esc(r.t)}<small>${esc(when(r))}. ${STR[r.s].n}.</small>`}
   else if(h)t.innerHTML=`${esc(h[0].w.n)}<small>${h.length} incidents</small>`;
-  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents, ${only[c]||0} known only to the country</small>`;
+  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents${only[c]?`. ${num(only[c])} of them ${only[c]===1?'has':'have'} no exact place, so ${only[c]===1?'it is':'they are'} shown as red shading instead of ${only[c]===1?'a dot':'dots'}`:''}. Click to read.</small>`;
   t.className='on';const w=t.offsetWidth,hh=t.offsetHeight;t.style.transform=`translate(${Math.min(innerWidth-w-8,Math.max(8,x+14))}px,${y+18+hh>innerHeight?y-hh-12:y+18}px)`;
 }
 function click(e){$('tip').className='';const{x,y}=e.point,h=under(x,y,rad(map.getZoom())+(narrow()?9:3));
@@ -246,7 +245,7 @@ function list(rs,name,o){
   open(`${num(s.length)} incidents`,false);$('zoomto').hidden=!(o.cc||o.ll);$('zoomto').onclick=()=>o.cc?frame(o.cc):focus(o.ll,8);history.replaceState(null,'','#');
   const c=STR.map((_,i)=>s.filter(r=>r.s===i).length);
   $('db').innerHTML=`<p class="lead">${esc(name)}</p><div class="mix">${c.map((v,i)=>v?`<i title="${STR[i].n}: ${v}" style="background:${col(i)};flex:${v} 0 0"></i>`:'').join('')}</div><div id="rows"></div><button class="txt" id="more" style="height:44px">Show more</button>`;
-  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>Known only to the country (${k})</h4>`;if(k&&n===k)h+=`<h4>With a town, region or sea area (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
+  const add=()=>{let h='';for(const r of s.slice(n,n+80)){if(k&&n===0)h+=`<h4>No exact place (${k})</h4><p class="sm">The sources name only the country, so ${k===1?'this one has no dot':'these have no dots'} here.</p>`;if(k&&n===k)h+=`<h4>Shown as dots (${B.length})</h4>`;h+=row(r);n++}$('rows').insertAdjacentHTML('beforeend',h);$('more').hidden=n>=s.length};
   add();$('more').onclick=add;repaint();
 }
 $('db').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)show(b.dataset.i,last)});
