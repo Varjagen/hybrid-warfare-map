@@ -115,7 +115,7 @@ let map;
 const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?170:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?30:436};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fly=(b,z)=>map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100});
-const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'United States':[-124,25,-68,49],Globe:null};
+const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'North America':[-128,25,-56,60],Globe:null};
 $('go').innerHTML=Object.keys(VIEWS).map(k=>`<button>${k}</button>`).join('');
 $('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
 $('zoom').onclick=e=>{if(e.target.ariaLabel==='Zoom in')map.zoomIn();else if(e.target.ariaLabel)map.zoomOut()};
