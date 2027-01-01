@@ -150,33 +150,59 @@ const inside=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){co
 
 /* ---------- dots: one per incident and place ---------- */
 const cv=$('dots'),g=cv.getContext('2d');
-let towns=[],dots=[],layoutKey=0,layouts=new Map,queued=false,W2=0,H2=0,labels=[],labT=0,hot=null,sel=null;
-const rad=z=>z<2?1.700:z<4?1.700+(z-2)*.9:z<8?3.500+(z-4)*1.225:Math.min(10,8.400+(z-8)*1.200);
+let towns=[],dots=[],layoutKey=0,queued=false,W2=0,H2=0,labels=[],labT=0,hot=null,sel=null;
+const rad=z=>z<3.500?.95+Math.max(0,z-1)**1.7*.442:z<8?3.050+(z-3.500)*1.190:Math.min(10,8.400+(z-8)*1.200);
 const merc=(la,lo,z)=>{const s=512*2**z;return[(lo+180)/360*s,(.5-Math.log(Math.tan(Math.PI/4+la*Math.PI/360))/(2*Math.PI))*s]};
-function layout(z){ // pack dots around their towns at one zoom step, then push overlapping piles apart
-  const key=z+'|'+layoutKey;if(layouts.has(key))return layouts.get(key);
-  if(layouts.size>12)layouts.clear();
-  const live=timer?dots:dots.filter(d=>d.r.on&&tierOn(d.t)),step=rad(z)*2+(z<4?.5:1.200),n=live.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),seat=new Map;
-  live.forEach((d,i)=>{const k=seat.get(d.w)||0;seat.set(d.w,k+1);const[x,y]=d.w.m,s=2**z,a=k*2.39996,q=step*.56*Math.sqrt(k);HX[i]=x*s;HY[i]=y*s;X[i]=HX[i]+q*Math.cos(a);Y[i]=HY[i]+q*Math.sin(a)});
-  for(let it=0;it<34;it++){const G=new Map,c=step;for(let i=0;i<n;i++){const k=Math.floor(X[i]/c)*4e6+Math.floor(Y[i]/c);(G.get(k)||G.set(k,[]).get(k)).push(i)}
-    const pull=.05*(1-it/34);
-    for(let i=0;i<n;i++){X[i]+=(HX[i]-X[i])*pull;Y[i]+=(HY[i]-Y[i])*pull;const cx=Math.floor(X[i]/c),cy=Math.floor(Y[i]/c);
-      for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const L=G.get((cx+a)*4e6+cy+b);if(L)for(const j of L)if(j>i){let dx=X[j]-X[i],dy=Y[j]-Y[i],q=dx*dx+dy*dy;if(q<step*step){q=Math.sqrt(q)||.01;const m=(step-q)/q*.5;dx=dx*m||.1;dy*=m;X[i]-=dx;Y[i]-=dy;X[j]+=dx;Y[j]+=dy}}}}}
-  const o=new Map;live.forEach((d,i)=>o.set(d,[X[i]-d.w.m[0]*2**z,Y[i]-d.w.m[1]*2**z]));layouts.set(key,o);return o;
+/* Every dot finds its own free spot near its place, measured as the globe shows it. Close piles first lean away from each other,
+   then single dots push until none touch. Done once for each resting view; while the map moves the dots keep their seats. */
+const SOFT=.8,NEAR=250;   // SOFT: how far close piles lean apart, 0 mixes them, 1 parts them. NEAR: px around the screen that is worked out in full
+const gapOf=z=>rad(z)*2+(z<4?.5:1.200);
+let seat=null;
+function layout(z){
+  const old=seat&&seat.key===layoutKey&&Math.abs(seat.z-z)<.15?seat.o:null,o=new Map,step=gapOf(z),pile=new Map,S=[];   // after a pan, start from the seats the dots had
+  for(const d of dots){if(!timer&&!(d.r.on&&tierOn(d.t)))continue;const w=d.w;let p=pile.get(w);if(!p)pile.set(w,p={w,x:w.x,y:w.y,n:0,k:0,near:w.f&&w.x>-NEAR&&w.y>-NEAR&&w.x<W2+NEAR&&w.y<H2+NEAR});p.n++;
+    if(p.near)S.push(d);else{const k=p.k++,a=k*2.39996,q=step*.56*Math.sqrt(k);o.set(d,[q*Math.cos(a),q*Math.sin(a)])}}
+  const L=[...pile.values()].filter(p=>p.near).sort((a,b)=>a.x-b.x),n=S.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n);
+  let top=0;for(const p of L){p.R=step*.56*Math.sqrt(p.n)*SOFT;top=Math.max(top,p.R)}
+  let P2=[];
+  for(let it=0;it<60;it++){const pull=.08*(1-it/60);
+    if(it%12===0){P2=[];L.sort((a,b)=>a.x-b.x);for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.x-a.x;if(dx>a.R+top+20)break;const m=a.R+b.R+20;if(dx<m&&Math.abs(b.y-a.y)<m)P2.push(a,b)}}}
+    for(const a of L){a.x+=(a.w.x-a.x)*pull;a.y+=(a.w.y-a.y)*pull}
+    for(let i=0;i<P2.length;i+=2){const a=P2[i],b=P2[i+1],m=a.R+b.R;let dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;if(q>=m*m)continue;q=Math.sqrt(q);if(q<.01){dx=.01;dy=0;q=.01}const k=(m-q)/q*.5,f=b.n/(a.n+b.n);a.x-=dx*k*f;a.y-=dy*k*f;b.x+=dx*k*(1-f);b.y+=dy*k*(1-f)}}
+  S.forEach((d,i)=>{const p=pile.get(d.w),k=p.k++,a=k*2.39996,q=step*.56*Math.sqrt(k),e=old?.get(d);HX[i]=p.x;HY[i]=p.y;X[i]=e?d.w.x+e[0]:p.x+q*Math.cos(a);Y[i]=e?d.w.y+e[1]:p.y+q*Math.sin(a)});
+  const H=16384,head=new Int32Array(H),next=new Int32Array(n),CX=new Int32Array(n),CY=new Int32Array(n),T=z<3?600:220,cell=(x,y)=>(Math.imul(x,73856093)^Math.imul(y,19349663))&(H-1),s2=step*step,lim=(step*.97)**2;
+  const meet=(i,j)=>{let dx=X[j]-X[i],dy=Y[j]-Y[i],q=dx*dx+dy*dy;if(q>=s2)return 0;const h=q<lim?1:0;q=Math.sqrt(q)||.01;const m=(step-q)/q*.5;dx=dx*m||.1;dy*=m;X[i]-=dx;Y[i]-=dy;X[j]+=dx;Y[j]+=dy;return h};
+  const BX=S.map(d=>d.w.x),BY=S.map(d=>d.w.y);let it=0;
+  const run=ms=>{const end=performance.now()+ms;let done=false;   // works for a few milliseconds per frame, so slow phones stay smooth
+   for(;it<T&&!done;it++){const pull=it<60?.03*(1-it/60):0;let hit=0;head.fill(-1);
+    for(let i=0;i<n;i++){X[i]+=(HX[i]-X[i])*pull;Y[i]+=(HY[i]-Y[i])*pull;const h=cell(CX[i]=Math.floor(X[i]/step),CY[i]=Math.floor(Y[i]/step));next[i]=head[h];head[h]=i}
+    for(let i=0;i<n;i++){const x=CX[i],y=CY[i];   // own cell, then half of the cells around it, so each pair meets once
+      for(let j=next[i];j>=0;j=next[j])if(CX[j]===x&&CY[j]===y)hit+=meet(i,j);
+      for(let c=0;c<4;c++){const a=c<3?1:0,b=c<3?c-1:1;for(let j=head[cell(x+a,y+b)];j>=0;j=next[j])if(CX[j]===x+a&&CY[j]===y+b)hit+=meet(i,j)}}
+    done=!hit&&!pull;if(!done&&performance.now()>end){it++;break}}
+   S.forEach((d,i)=>o.set(d,[X[i]-BX[i],Y[i]-BY[i]]));return done||it>=T};
+  return{o,run,done:run(30)};
+}
+function seats(z){
+  const c=map.getCenter(),at=z+','+c.lng+','+c.lat+','+W2+','+H2,still=!map.isMoving();
+  if(!seat||seat.key!==layoutKey||(still&&seat.at!==at)||(Math.abs(seat.z-z)>.7&&performance.now()-seat.t>500))seat={...layout(z),key:layoutKey,z,at,t:performance.now()};
+  else if(!seat.done)seat.done=seat.run(12);
+  return[seat.o,gapOf(z)/gapOf(seat.z)];
 }
 const repaint=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
-const REST=[0,0];
+const REST=[0,0];let was=true;
 function size(){const k=Math.min(2,devicePixelRatio||1);W2=innerWidth;H2=innerHeight;cv.width=W2*k;cv.height=H2*k;g.setTransform(k,0,0,k,0,0)}
 function draw(){
   queued=false;if(!towns.length||!map)return;
-  const z=map.getZoom(),z0=Math.max(1,Math.min(10,Math.floor(z))),f=Math.max(0,Math.min(1,z-z0)),A=layout(z0),B=f>.01&&z0<10?layout(z0+1):A,r=rad(z),T=map.transform;
-  g.clearRect(0,0,W2,H2);let moving=false;
-  for(const w of towns){w.v=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.v=p.x>-90&&p.y>-90&&p.x<W2+90&&p.y<H2+90}
+  const z=map.getZoom(),r=rad(z),T=map.transform;
+  g.clearRect(0,0,W2,H2);
+  for(const w of towns){w.v=w.f=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.f=true;w.v=p.x>-150&&p.y>-150&&p.x<W2+150&&p.y<H2+150}
+  const[A,f]=seats(z);let moving=!seat.done;
   const Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
   for(const d of dots){const on=d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
-    const a=A.get(d)||B.get(d)||REST,b=B.get(d)||a,ox=a[0]+(b[0]-a[0])*f,oy=a[1]+(b[1]-a[1])*f;
+    const a=A.get(d)||REST,ox=a[0]*f,oy=a[1]*f;
     if(d.a===0){d.ox=ox;d.oy=oy;continue}
-    const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
+    const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3&&!calm){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
     if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t===1||d.t===2?H:Q)[d.r.s].push(d)}
   const disc=(L,k)=>{g.beginPath();for(const d of L){const q=(r+k)*d.a;if(q<=0)continue;g.moveTo(d.x+q,d.y);g.arc(d.x,d.y,q,0,6.2832)}};
   g.fillStyle=P.gap;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
@@ -186,7 +212,8 @@ function draw(){
   if(sel)for(const d of dots)if(d.r===sel)mark(d,4);
   if(hot)for(const d of hot)mark(d,hot.length>1?.5:2.500);
   text2(z);
-  if(moving)repaint();
+  if(moving)repaint();else if(was)settle();   // choose labels once the dots have come to rest
+  was=moving;
 }
 /* labels are chosen when the map settles, and only follow it in between */
 function pick(){
@@ -314,7 +341,7 @@ names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     map.touchZoomRotate.disableRotation();map.keyboard.disableRotation?.();
     await new Promise((ok,no)=>{map.once('load',ok);setTimeout(()=>map.isStyleLoaded()?ok():0,8000)});step(Promise.resolve());
     paint();for(const l of['selC','selR']){map.setPaintProperty(l,'fill-pattern','hatch');map.setPaintProperty(l,'fill-opacity',.42)}map.setPaintProperty('selL2','line-color',P.tint);
-    size();map.on('render',repaint);map.on('move',repaint);map.on('moveend',settle);map.on('resize',()=>{size();settle();repaint()});map.on('mousemove',over);map.on('mouseout',()=>{$('tip').className='';hot=null;repaint()});map.on('click',click);
+    size();map.on('render',repaint);map.on('move',repaint);map.on('moveend',()=>{settle();repaint()});map.on('resize',()=>{size();settle();repaint()});map.on('mousemove',over);map.on('mouseout',()=>{$('tip').className='';hot=null;repaint()});map.on('click',click);
     $('up').textContent=`1991 to ${MAXY}, updated ${day(m.built)}`;
     const[t,gg,s,c]=m.tiers;$('tierp').textContent=`${num(t)} incidents have an exact town, ${num(gg)} a region, ${num(s)} a sea area and ${num(c)} only a country.`;
     Object.keys(cc).filter(k=>m.countries[k]).sort((a,b)=>m.countries[a].localeCompare(m.countries[b])).forEach(k=>$('cty').add(new Option(`${m.countries[k]} (${cc[k]})`,k)));
