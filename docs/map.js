@@ -118,11 +118,16 @@ $('fb').onclick=()=>document.body.classList.add('filters');$('done').onclick=()=
 let map;
 const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?170:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?30:436};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const fly=(b,z)=>map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100});
+const fly=(b,z)=>{try{map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100})}
+  catch{map.flyTo({center:[(b[0]+b[2])/2,(b[1]+b[3])/2],zoom:Math.min(z||8,Math.max(.9,Math.log2(innerWidth/512*360/(b[2]-b[0])))),duration:calm?0:1100})}};   // too little map left to fit it: go to its middle
 const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'Southeast Asia':[93,-10,150,22],Oceania:[112,-47,186,0],'North America':[-128,25,-56,60],'Latin America':[-112,-50,-36,29],Africa:[-19,-36,45,38],'Middle East':[28,22,62,40],Globe:null},
   ONLY={Oceania:'AU NZ NR VU FJ SB TO TV NC','Southeast Asia':'VN TH LA KH ID PH MY SG PG PW','Latin America':'AR BO BR CL CO EC GT PE',Africa:'ZA LY SD ML NE TD','Middle East':'IL IQ KW'};   // these buttons show only while the data has such countries
-const places=()=>$('go').innerHTML=Object.keys(VIEWS).filter(k=>!ONLY[k]||D.filter(r=>r.n.some(c=>ONLY[k].split(' ').includes(c))).length>9).map(k=>`<button>${k}</button>`).join('');
-$('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
+$('go').innerHTML='<button id="gt" aria-expanded="false" aria-controls="gm">Regions<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="gm" hidden></div>';
+const menu=on=>{$('gm').hidden=!on;$('gt').setAttribute('aria-expanded',on)};
+$('gt').onclick=()=>menu($('gm').hidden);
+addEventListener('pointerdown',e=>{if(!$('go').contains(e.target))menu(false)});
+const places=()=>$('gm').innerHTML=Object.keys(VIEWS).filter(k=>!ONLY[k]||D.filter(r=>r.n.some(c=>ONLY[k].split(' ').includes(c))).length>9).map(k=>`<button>${k}</button>`).join('');
+$('gm').onclick=e=>{const k=e.target.closest('button')?.textContent;if(!k)return;menu(false);if(narrow())shut();if($('go').contains(document.activeElement))$('gt').focus({preventScroll:true});if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
 let cNames=true;try{cNames=localStorage.getItem('countryNames')!=='off'}catch{}
 const nameBtn=()=>$('names').firstChild.textContent=cNames?'Hide country names':'Show country names';nameBtn();
 $('names').firstChild.onclick=()=>{cNames=!cNames;nameBtn();try{localStorage.setItem('countryNames',cNames?'on':'off')}catch{}if(map)pick()};
@@ -309,7 +314,7 @@ async function show(id,from){
 }
 const fromHash=()=>{const id=location.hash.slice(1),r=byId.get(id);if(!r)return;const q=r.p[0];show(id,null);if(!q)return;q[2]===3?frame(q[4]):focus([q[1],q[0]],[7,6,5][q[2]])};
 addEventListener('hashchange',fromHash);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){document.body.classList.remove('filters');shut()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gm').hidden){menu(false);$('gt').focus()}else if(e.key==='Escape'&&!$('dlg').open){document.body.classList.remove('filters');shut()}});
 
 /* ---------- start ---------- */
 const ICON={};for(const k in CAT)ICON[k]=new Path2D(CAT[k][1]);
