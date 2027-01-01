@@ -9,5 +9,5 @@ To view it locally: `python3 -m http.server -d docs`, then open http://localhost
 
 `docs/incidents.json`, `docs/details-*.json` and `docs/meta.json` are generated from the incident database. Change the database, not these files.
 
-Base map: Natural Earth (public domain). Map library: MapLibre GL JS (BSD-3-Clause). Also topojson-client (ISC) and the Geist typeface (SIL Open Font License, `docs/fonts/LICENSE.txt`).
+Base map: Natural Earth (public domain). Town positions: GeoNames (CC BY 4.0) and, for a few, Overture Maps Foundation (© OpenStreetMap contributors, ODbL). Map library: MapLibre GL JS (BSD-3-Clause). Also topojson-client (ISC) and the Geist typeface (SIL Open Font License, `docs/fonts/LICENSE.txt`).
 Modelled on Institute for the Study of War maps. Not made by, reviewed by or affiliated with ISW.
