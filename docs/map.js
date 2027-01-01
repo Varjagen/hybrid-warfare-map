@@ -119,8 +119,8 @@ let map;
 const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?170:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?30:436};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fly=(b,z)=>map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100});
-const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,6,150,54],'North America':[-128,25,-56,60],'Latin America':[-95,-50,-35,20],Africa:[-19,-36,45,38],'Middle East':[28,22,62,40],Globe:null},
-  ONLY={'Latin America':'AR BO BR CL CO EC GT PE',Africa:'ZA LY SD ML NE TD','Middle East':'IL IQ KW'};   // these buttons show only while the data has such countries
+const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'Southeast Asia':[93,-10,150,22],'North America':[-128,25,-56,60],'Latin America':[-95,-50,-35,20],Africa:[-19,-36,45,38],'Middle East':[28,22,62,40],Globe:null},
+  ONLY={'Southeast Asia':'VN TH LA KH ID PH MY SG PG PW','Latin America':'AR BO BR CL CO EC GT PE',Africa:'ZA LY SD ML NE TD','Middle East':'IL IQ KW'};   // these buttons show only while the data has such countries
 const places=()=>$('go').innerHTML=Object.keys(VIEWS).filter(k=>!ONLY[k]||D.filter(r=>r.n.some(c=>ONLY[k].split(' ').includes(c))).length>9).map(k=>`<button>${k}</button>`).join('');
 $('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
 let cNames=true;try{cNames=localStorage.getItem('countryNames')!=='off'}catch{}
