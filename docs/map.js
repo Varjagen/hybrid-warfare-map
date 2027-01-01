@@ -43,7 +43,7 @@ const tierOn=t=>S.p.has(t===0?0:t<3?1:2);
 function pass(r,skip){
   if(skip!=='s'&&!S.s.has(r.s))return false;
   if(skip!=='c'&&!S.c.has(r.c))return false;
-  if(skip!=='p'&&!r.p.some(p=>tierOn(p[2])))return false;
+  if(skip!=='p'&&!(r.p.length?r.p.some(p=>tierOn(p[2])):tierOn(3)))return false;
   if(S.cc&&!r.n.includes(S.cc))return false;
   if(skip!=='y'&&(r.y?r.y<S.y0||r.y>S.y1:S.y0>1991||S.y1<MAXY))return false; // undated ones show only on the full range
   if(S.q&&!S.q.split(/\s+/).every(w=>text(r).includes(w)))return false;
@@ -65,7 +65,7 @@ function apply(play){
 }
 function facets(){
   const tally=(skip,f)=>{const m={};for(const r of D)if(pass(r,skip))for(const v of f(r))m[v]=(m[v]||0)+1;return m};
-  const s=tally('s',r=>[r.s]),c=tally('c',r=>[r.c]),p=tally('p',r=>new Set(r.p.map(q=>q[2]===0?0:q[2]<3?1:2)));
+  const s=tally('s',r=>[r.s]),c=tally('c',r=>[r.c]),p=tally('p',r=>new Set(r.p.length?r.p.map(q=>q[2]===0?0:q[2]<3?1:2):[2]));
   const at=document.activeElement?.dataset?.v&&[document.activeElement.dataset.k,document.activeElement.dataset.v];
   $('mix').innerHTML=STR.map((x,i)=>`<i style="background:${col(i)};flex:${S.s.has(i)?s[i]||0:0} 0 0"></i>`).join('');
   $('fs').innerHTML=STR.map((x,i)=>`<button class="f" data-k="s" data-v="${i}" aria-pressed="${S.s.has(i)}"><i style="background:${col(i)}"></i>${x.n}<span>${num(s[i]||0)}</span></button>`).join('');
@@ -290,12 +290,12 @@ const cache={};
 const chunk=k=>cache[k]??=fetch(`details-${k}.json${Q}`).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(e=>{delete cache[k];throw e});
 const focus=(ll,z)=>map.easeTo({center:ll,zoom:z,padding:pad(),duration:calm?0:1000});
 async function show(id,from){
-  const r=byId.get(id);if(!r)return;if(!from)last=null;sel=r;const q=r.p[0];mark(q[2]===3?'c':q[2]===1?'r':'',q[4]);
+  const r=byId.get(id);if(!r)return;if(!from)last=null;sel=r;const q=r.p[0]||[];mark(q[2]===3?'c':q[2]===1?'r':'',q[4]);
   const k=[4,3,2,1,0][r.s];
   const head=`<h3>${esc(r.t)}</h3><p class="sm" style="font-size:14.5px">${esc(when(r))}. ${esc(at(r))}</p>
   <div class="grade"><b><i style="background:${col(r.s)}"></i>${STR[r.s].n}</b>${CODE['R'+r.a]}${r.s<4?`<div class="meter" aria-hidden="true">${[1,2,3,4].map(i=>`<i style="${i<=k?`background:${col(r.s)}`:''}"></i>`).join('')}</div><div class="ends sm"><span>Weak link</span><span>Strong link</span></div>`:''}</div>`;
-  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${p[2]===3?'exact place unknown, the dot at the capital is only a stand-in':TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
-  open('Incident '+id,!!from);$('zoomto').hidden=false;$('zoomto').onclick=()=>q[2]===3?frame(q[4]):focus([q[1],q[0]],[9,6.500,5.500][q[2]]);
+  const facts=`<dl><dt>Type</dt><dd>${CAT[r.c][0]}${r.k.length?`, also ${r.k.map(k=>CAT[k][0].toLowerCase()).join(', ')}`:''}</dd><dt>Did it happen?</dt><dd>${W[r.o]||esc(r.o)}</dd><dt>Place</dt><dd>${r.p.length?'':'Country not known, so there is no dot on the map'}${r.p.map(p=>esc(p[3])+(p[2]?` <span class="sm">(${p[2]===3?'exact place unknown, the dot at the capital is only a stand-in':TIER[p[2]].toLowerCase()})</span>`:'')).join('<br>')}</dd>`;
+  open('Incident '+id,!!from);$('zoomto').hidden=!r.p.length;$('zoomto').onclick=()=>q[2]===3?frame(q[4]):focus([q[1],q[0]],[9,6.500,5.500][q[2]]);
   $('db').innerHTML=head+facts+'</dl><p id="wait" class="sm" style="margin-top:14px">Loading the details</p>';history.replaceState(null,'','#'+id);repaint();
   let x;try{x=(await chunk(Math.floor(r.ix/META.chunk))).find(d=>d.i===id)}catch{if(sel===r&&$('wait'))$('wait').textContent='The details could not be loaded. Close this and try again.';return}
   if(sel!==r||!$('wait'))return;
@@ -307,7 +307,7 @@ async function show(id,from){
   +(x.s?`<h4>Sources</h4>${x.s.map(s=>{const b=`<b>${esc(s[0])}</b><span>${esc([s[1],day(s[2]),(s[4]||'').toUpperCase()].filter(Boolean).join(', '))}. Grade ${esc(s[5])}${s[6]==='search_result_only'?', only the headline was seen':''}</span>`;return s[3]?`<a class="src" href="${esc(s[3])}" target="_blank" rel="noopener">${b}</a>`:`<div class="src">${b}</div>`}).join('')}<p class="sm" style="margin-top:9px">Grades run from A (court text or checkable evidence) to E (shown to be wrong).${x.q?' The quoted words in this record have not been compared with the original page.':''}</p>`:'')
   +`<p class="sm">Last checked ${esc(day(x.v))}.</p>`;
 }
-const fromHash=()=>{const id=location.hash.slice(1),r=byId.get(id);if(!r)return;const q=r.p[0];show(id,null);q[2]===3?frame(q[4]):focus([q[1],q[0]],[7,6,5][q[2]])};
+const fromHash=()=>{const id=location.hash.slice(1),r=byId.get(id);if(!r)return;const q=r.p[0];show(id,null);if(!q)return;q[2]===3?frame(q[4]):focus([q[1],q[0]],[7,6,5][q[2]])};
 addEventListener('hashchange',fromHash);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').open){document.body.classList.remove('filters');shut()}});
 
@@ -345,7 +345,7 @@ names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     paint();for(const l of['selC','selR']){map.setPaintProperty(l,'fill-pattern','hatch');map.setPaintProperty(l,'fill-opacity',.42)}map.setPaintProperty('selL2','line-color',P.tint);
     size();map.on('render',repaint);map.on('move',repaint);map.on('moveend',()=>{settle();repaint()});map.on('resize',()=>{size();settle();repaint()});map.on('mousemove',over);map.on('mouseout',()=>{$('tip').className='';hot=null;repaint()});map.on('click',click);
     places();$('up').textContent=`1991 to ${MAXY}, updated ${day(m.built)}`;
-    const[t,gg,s,c]=m.tiers;$('tierp').textContent=`${num(t)} incidents have an exact town, ${num(gg)} a region, ${num(s)} a sea area and ${num(c)} only a country.`;
+    const[t,gg,s,c,no]=m.tiers;$('tierp').textContent=`${num(t)} incidents have an exact town, ${num(gg)} a region, ${num(s)} a sea area and ${num(c)} only a country.${no?` ${num(no)} ${no>1?'have':'has'} no known country, so ${no>1?'they are':'it is'} in the list but not on the map.`:''}`;
     Object.keys(cc).filter(k=>m.countries[k]).sort((a,b)=>m.countries[a].localeCompare(m.countries[b])).forEach(k=>$('cty').add(new Option(`${m.countries[k]} (${cc[k]})`,k)));
     $('yrs').innerHTML=(narrow()?[1991,2000,2010,2020]:[1991,1995,2000,2005,2010,2015,2020,2025]).map(y=>`<span style="left:${Math.max(2.200,(y-1990.500)/N()*100)}%">${y}</span>`).join('');
     S.y1=MAXY;if(saved?.S){const v=saved.S;Object.assign(S,v,{s:new Set(v.s),c:new Set(v.c),p:new Set(v.p)});clampY();$('q').value=S.q;$('cty').value=S.cc;map.jumpTo({center:saved.c,zoom:saved.z})}
