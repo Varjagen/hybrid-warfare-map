@@ -271,7 +271,7 @@ function country(c){const L=cur.filter(r=>r.n.includes(c)),o=L.filter(r=>r.p.som
 /* ---------- panel ---------- */
 let last=null;
 const open=(t,back)=>{$('draw').classList.remove('shut');document.body.classList.add('drawn');document.body.classList.remove('filters');$('dt').textContent=t;$('back').hidden=!back;$('db').scrollTop=0};
-const mark=(kind,id)=>{map.setFilter('selC',['==',['get','c'],kind==='c'?id:'-']);map.setFilter('selR',['==',['get','c'],kind==='r'?id:'-']);map.setFilter('selL',['==',['get','c'],kind==='c'?id:'-']);map.setFilter('selL2',['==',['get','c'],kind==='r'?id:'-'])};
+const mark=(kind,id)=>{id=id||'-';map.setFilter('selC',['==',['get','c'],kind==='c'?id:'-']);map.setFilter('selR',['==',['get','c'],kind==='r'?id:'-']);map.setFilter('selL',['==',['get','c'],kind==='c'?id:'-']);map.setFilter('selL2',['==',['get','c'],kind==='r'?id:'-'])};
 function shut(){if($('draw').classList.contains('shut'))return;$('draw').classList.add('shut');document.body.classList.remove('drawn');mark();sel=null;last=null;history.replaceState(null,'','#');repaint()}
 $('close').onclick=shut;$('back').onclick=()=>last&&list(last.r,last.n,last.o);
 $('listall').onclick=()=>list(cur,'All shown',{});
