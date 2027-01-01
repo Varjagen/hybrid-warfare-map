@@ -119,8 +119,9 @@ let map;
 const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?170:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?30:436};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fly=(b,z)=>map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100});
-const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'North America':[-128,25,-56,60],Globe:null};
-$('go').innerHTML=Object.keys(VIEWS).map(k=>`<button>${k}</button>`).join('');
+const HOME=[-9,36.500,43,64],VIEWS={Europe:HOME,Baltic:[11,53.500,31,61.500],Caucasus:[37,37,52,46.500],'East Asia':[74,24,150,54],'North America':[-128,25,-56,60],'Latin America':[-95,-50,-35,20],Africa:[-19,-36,45,38],'Middle East':[28,22,62,40],Globe:null},
+  ONLY={'Latin America':'AR BO BR CL CO EC GT PE',Africa:'ZA LY SD ML NE TD','Middle East':'IL IQ KW'};   // these buttons show only while the data has such countries
+const places=()=>$('go').innerHTML=Object.keys(VIEWS).filter(k=>!ONLY[k]||D.filter(r=>r.n.some(c=>ONLY[k].split(' ').includes(c))).length>9).map(k=>`<button>${k}</button>`).join('');
 $('go').onclick=e=>{const k=e.target.textContent;if(VIEWS[k])fly(VIEWS[k]);else if(k in VIEWS)map.flyTo({center:[28,42],zoom:narrow()?.9:1.9,padding:pad(),duration:calm?0:1400})};
 let cNames=true;try{cNames=localStorage.getItem('countryNames')!=='off'}catch{}
 const nameBtn=()=>$('names').firstChild.textContent=cNames?'Hide country names':'Show country names';nameBtn();
@@ -161,17 +162,17 @@ let seat=null;
 function layout(z){
   const old=seat&&seat.key===layoutKey&&Math.abs(seat.z-z)<.15?seat.o:null,o=new Map,step=gapOf(z),pile=new Map,S=[];   // after a pan, start from the seats the dots had
   for(const d of dots){if(!timer&&!(d.r.on&&tierOn(d.t)))continue;const w=d.w;let p=pile.get(w);if(!p)pile.set(w,p={w,x:w.x,y:w.y,n:0,k:0,near:w.f&&w.x>-NEAR&&w.y>-NEAR&&w.x<W2+NEAR&&w.y<H2+NEAR});p.n++;
-    if(p.near)S.push(d);else{const k=p.k++,a=k*2.39996,q=step*.56*Math.sqrt(k);o.set(d,[q*Math.cos(a),q*Math.sin(a)])}}
-  const L=[...pile.values()].filter(p=>p.near).sort((a,b)=>a.x-b.x),n=S.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n);
-  let top=0;for(const p of L){p.R=step*.56*Math.sqrt(p.n)*SOFT;top=Math.max(top,p.R)}
+    if(p.near)S.push(d);else{const k=p.k++,a=k*2.39996,q=step*(w.s||1)*.56*Math.sqrt(k);o.set(d,[q*Math.cos(a),q*Math.sin(a)])}}
+  const L=[...pile.values()].filter(p=>p.near).sort((a,b)=>a.x-b.x),n=S.length,X=new Float64Array(n),Y=new Float64Array(n),HX=new Float64Array(n),HY=new Float64Array(n),Z=new Float64Array(n);
+  let top=0;for(const p of L){p.R=step*p.w.s*.56*Math.sqrt(p.n)*SOFT;top=Math.max(top,p.R)}
   let P2=[];
   for(let it=0;it<60;it++){const pull=.08*(1-it/60);
     if(it%12===0){P2=[];L.sort((a,b)=>a.x-b.x);for(let i=0;i<L.length;i++){const a=L[i];for(let j=i+1;j<L.length;j++){const b=L[j],dx=b.x-a.x;if(dx>a.R+top+20)break;const m=a.R+b.R+20;if(dx<m&&Math.abs(b.y-a.y)<m)P2.push(a,b)}}}
     for(const a of L){a.x+=(a.w.x-a.x)*pull;a.y+=(a.w.y-a.y)*pull}
     for(let i=0;i<P2.length;i+=2){const a=P2[i],b=P2[i+1],m=a.R+b.R;let dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;if(q>=m*m)continue;q=Math.sqrt(q);if(q<.01){dx=.01;dy=0;q=.01}const k=(m-q)/q*.5,f=b.n/(a.n+b.n);a.x-=dx*k*f;a.y-=dy*k*f;b.x+=dx*k*(1-f);b.y+=dy*k*(1-f)}}
-  S.forEach((d,i)=>{const p=pile.get(d.w),k=p.k++,a=k*2.39996,q=step*.56*Math.sqrt(k),e=old?.get(d);HX[i]=p.x;HY[i]=p.y;X[i]=e?d.w.x+e[0]:p.x+q*Math.cos(a);Y[i]=e?d.w.y+e[1]:p.y+q*Math.sin(a)});
-  const H=16384,head=new Int32Array(H),next=new Int32Array(n),CX=new Int32Array(n),CY=new Int32Array(n),T=z<3?600:220,cell=(x,y)=>(Math.imul(x,73856093)^Math.imul(y,19349663))&(H-1),s2=step*step,lim=(step*.97)**2;
-  const meet=(i,j)=>{let dx=X[j]-X[i],dy=Y[j]-Y[i],q=dx*dx+dy*dy;if(q>=s2)return 0;const h=q<lim?1:0;q=Math.sqrt(q)||.01;const m=(step-q)/q*.5;dx=dx*m||.1;dy*=m;X[i]-=dx;Y[i]-=dy;X[j]+=dx;Y[j]+=dy;return h};
+  S.forEach((d,i)=>{const p=pile.get(d.w),k=p.k++,a=k*2.39996,q=step*d.w.s*.56*Math.sqrt(k),e=old?.get(d);HX[i]=p.x;HY[i]=p.y;Z[i]=d.w.s*step;X[i]=e?d.w.x+e[0]:p.x+q*Math.cos(a);Y[i]=e?d.w.y+e[1]:p.y+q*Math.sin(a)});
+  const H=16384,head=new Int32Array(H),next=new Int32Array(n),CX=new Int32Array(n),CY=new Int32Array(n),T=z<3?600:220,cell=(x,y)=>(Math.imul(x,73856093)^Math.imul(y,19349663))&(H-1);
+  const meet=(i,j)=>{let dx=X[j]-X[i],dy=Y[j]-Y[i],q=dx*dx+dy*dy;const u=(Z[i]+Z[j])/2;if(q>=u*u)return 0;q=Math.sqrt(q)||.01;const h=q<u*.97?1:0,m=(u-q)/q*.5;dx=dx*m||.1;dy*=m;X[i]-=dx;Y[i]-=dy;X[j]+=dx;Y[j]+=dy;return h};
   const BX=S.map(d=>d.w.x),BY=S.map(d=>d.w.y);let it=0;
   const run=ms=>{const end=performance.now()+ms;let done=false;   // works for a few milliseconds per frame, so slow phones stay smooth
    for(;it<T&&!done;it++){const pull=it<60?.03*(1-it/60):0;let hit=0;head.fill(-1);
@@ -196,7 +197,8 @@ function draw(){
   queued=false;if(!towns.length||!map)return;
   const z=map.getZoom(),r=rad(z),T=map.transform;
   g.clearRect(0,0,W2,H2);
-  for(const w of towns){w.v=w.f=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.f=true;w.v=p.x>-150&&p.y>-150&&p.x<W2+150&&p.y<H2+150}
+  const c0=map.getCenter(),R=Math.PI/180,sa=Math.sin(c0.lat*R),ca=Math.cos(c0.lat*R),cosTo=w=>sa*Math.sin(w.la*R)+ca*Math.cos(w.la*R)*Math.cos((w.lo-c0.lng)*R);   // the globe squeezes what lies near its edge, so dots there shrink with it
+  for(const w of towns){w.v=w.f=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.f=true;w.s=Math.max(.3,cosTo(w))**.75;w.v=p.x>-150&&p.y>-150&&p.x<W2+150&&p.y<H2+150}
   const[A,f]=seats(z);let moving=!seat.done;
   const Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
   for(const d of dots){const on=d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
@@ -204,11 +206,11 @@ function draw(){
     if(d.a===0){d.ox=ox;d.oy=oy;continue}
     const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3&&!calm){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
     if(!d.w.v)continue;d.x=d.w.x+d.ox;d.y=d.w.y+d.oy;d.vis=true;(d.t===1||d.t===2?H:Q)[d.r.s].push(d)}
-  const disc=(L,k)=>{g.beginPath();for(const d of L){const q=(r+k)*d.a;if(q<=0)continue;g.moveTo(d.x+q,d.y);g.arc(d.x,d.y,q,0,6.2832)}};
+  const disc=(L,k)=>{g.beginPath();for(const d of L){const q=(r*d.w.s+k)*d.a;if(q<=0)continue;g.moveTo(d.x+q,d.y);g.arc(d.x,d.y,q,0,6.2832)}};
   g.fillStyle=P.gap;disc([...Q,...H].flat(),r>3?1.200:.6);g.globalAlpha=.85;g.fill();g.globalAlpha=1;
   for(let i=4;i>=0;i--){g.fillStyle=P.s[i];disc(Q[i],0);g.fill();const lw=Math.max(1.100,r*.36);g.strokeStyle=P.s[i];g.lineWidth=lw;disc(H[i],-lw/2);g.stroke();}
   if(r>=7){for(const L of[Q,H])for(const M of L)for(const d of M){const s=r*1.250/24;g.save();g.translate(d.x-12*s,d.y-12*s);g.scale(s,s);g.fillStyle=L!==Q?P.s[d.r.s]:P.gap;g.fill(ICON[d.r.c],'evenodd');g.restore()}}
-  const mark=(d,w)=>{if(d.vis){g.beginPath();g.arc(d.x,d.y,r+w,0,6.2832);g.strokeStyle=P.ink;g.lineWidth=2;g.stroke()}};
+  const mark=(d,w)=>{if(d.vis){g.beginPath();g.arc(d.x,d.y,r*d.w.s+w,0,6.2832);g.strokeStyle=P.ink;g.lineWidth=2;g.stroke()}};
   if(sel)for(const d of dots)if(d.r===sel)mark(d,4);
   if(hot)for(const d of hot)mark(d,hot.length>1?.5:2.500);
   text2(z);
@@ -342,7 +344,7 @@ names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     await new Promise((ok,no)=>{map.once('load',ok);setTimeout(()=>map.isStyleLoaded()?ok():0,8000)});step(Promise.resolve());
     paint();for(const l of['selC','selR']){map.setPaintProperty(l,'fill-pattern','hatch');map.setPaintProperty(l,'fill-opacity',.42)}map.setPaintProperty('selL2','line-color',P.tint);
     size();map.on('render',repaint);map.on('move',repaint);map.on('moveend',()=>{settle();repaint()});map.on('resize',()=>{size();settle();repaint()});map.on('mousemove',over);map.on('mouseout',()=>{$('tip').className='';hot=null;repaint()});map.on('click',click);
-    $('up').textContent=`1991 to ${MAXY}, updated ${day(m.built)}`;
+    places();$('up').textContent=`1991 to ${MAXY}, updated ${day(m.built)}`;
     const[t,gg,s,c]=m.tiers;$('tierp').textContent=`${num(t)} incidents have an exact town, ${num(gg)} a region, ${num(s)} a sea area and ${num(c)} only a country.`;
     Object.keys(cc).filter(k=>m.countries[k]).sort((a,b)=>m.countries[a].localeCompare(m.countries[b])).forEach(k=>$('cty').add(new Option(`${m.countries[k]} (${cc[k]})`,k)));
     $('yrs').innerHTML=(narrow()?[1991,2000,2010,2020]:[1991,1995,2000,2005,2010,2015,2020,2025]).map(y=>`<span style="left:${Math.max(2.200,(y-1990.500)/N()*100)}%">${y}</span>`).join('');
