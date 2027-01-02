@@ -31,7 +31,7 @@ const day=d=>{if(!d)return'';const[y,m,g]=d.split('-');return(g?+g+' ':'')+(m&&M
 const when=r=>!r.d?'Date not known':r.e&&r.e!==r.d?`${day(r.d)} to ${day(r.e)}`:day(r.d);
 const num=n=>n.toLocaleString('en-GB');
 const INV={closed_other_cause:'Closed, another cause found',closed_no_suspect:'Closed without a suspect',convicted_first_instance:'Convicted, first instance',none_known:'None known'};
-let D=[],META,LAND,REG,LAB,byId=new Map,MAXY=2026;
+let D=[],POP={},META,LAND,REG,LAB,byId=new Map,MAXY=2026;
 const S={s:new Set(STR.keys()),c:new Set(Object.keys(CAT)),p:new Set([0,1,2]),q:'',cc:'',y0:1991,y1:2026};
 const PK=[[0],[1,2],[3]],PN=['Exact town','Region or sea','Place unknown'];   // place filter groups
 const GLYPH=['<circle cx="12" cy="12" r="8"/>','<circle cx="12" cy="12" r="6.500" fill="none" stroke="currentColor" stroke-width="4"/>','<circle cx="12" cy="12" r="8"/>'];
@@ -116,7 +116,7 @@ $('fb').onclick=()=>document.body.classList.add('filters');$('done').onclick=()=
 
 /* ---------- base map ---------- */
 let map;
-const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?170:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?30:436};
+const pad=()=>narrow()?{top:130,bottom:$('draw').classList.contains('shut')?$('key').hidden?170:330:innerHeight*.66,left:14,right:14}:{top:30,bottom:150,left:366,right:$('draw').classList.contains('shut')?$('key').hidden?30:366:436};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fly=(b,z)=>{try{map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:pad(),maxZoom:z||8,duration:calm?0:1100})}
   catch{map.flyTo({center:[(b[0]+b[2])/2,(b[1]+b[3])/2],zoom:Math.min(z||8,Math.max(.9,Math.log2(innerWidth/512*360/(b[2]-b[0])))),duration:calm?0:1100})}};   // too little map left to fit it: go to its middle
@@ -143,7 +143,7 @@ function paint(){const p=P;if(!map?.getLayer('land'))return;
   map.setSky({'sky-color':p.sky,'horizon-color':p.sky,'fog-color':p.sky,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,.6,5,0]});
 }
 let KNOWN=new Set;
-function rethem(){P=PAL[isDark()?'dark':'light'];paint();repaint()}
+function rethem(){P=PAL[isDark()?'dark':'light'];paint();gis();repaint()}
 mq.addEventListener('change',rethem);new MutationObserver(rethem).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const cFeat={},only={},all={};
 function shade(){for(const k in only)only[k]=0;for(const k in all)all[k]=0;for(const r of cur){for(const c of r.n)all[c]=(all[c]||0)+1;for(const p of r.p)if(p[2]===3&&tierOn(3))only[p[4]]=(only[p[4]]||0)+1}
@@ -205,8 +205,8 @@ function draw(){
   const c0=map.getCenter(),R=Math.PI/180,sa=Math.sin(c0.lat*R),ca=Math.cos(c0.lat*R),cosTo=w=>sa*Math.sin(w.la*R)+ca*Math.cos(w.la*R)*Math.cos((w.lo-c0.lng)*R);   // the globe squeezes what lies near its edge, so dots there shrink with it
   for(const w of towns){w.v=w.f=false;if(T.isLocationOccluded?.({lng:w.lo,lat:w.la}))continue;const p=map.project([w.lo,w.la]);w.x=p.x;w.y=p.y;w.f=true;w.s=Math.max(.3,cosTo(w))**.75;w.v=p.x>-150&&p.y>-150&&p.x<W2+150&&p.y<H2+150}
   const[A,f]=seats(z);let moving=!seat.done;
-  const Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
-  for(const d of dots){const on=d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
+  const hide=hideDots(),Q=[[],[],[],[],[]],H=[[],[],[],[],[]];
+  for(const d of dots){const on=!hide&&d.r.on&&tierOn(d.t);d.a+=((on?1:0)-d.a)*(calm?1:.22);if(Math.abs((on?1:0)-d.a)<.02)d.a=on?1:0;else moving=true;d.vis=false;
     const a=A.get(d)||REST,ox=a[0]*f,oy=a[1]*f;
     if(d.a===0){d.ox=ox;d.oy=oy;continue}
     const ex=ox-d.ox,ey=oy-d.oy;if(ex*ex+ey*ey>.3&&!calm){d.ox+=ex*.3;d.oy+=ey*.3;moving=true}else{d.ox=ox;d.oy=oy}
@@ -238,7 +238,7 @@ function pick(){
   }
   if(z>=4.300)for(const w of[...towns].sort((a,b)=>b.live-a.live)){if(!w.v||!w.live||w.t||!free(w.x,w.y))continue;let low=w.y,cx=0,m=0;for(const d of w.with||w.d)if(d.vis&&d.a>.5){low=Math.max(low,d.y);cx+=d.x;m++}if(!m)continue;
     const dy=low-w.y+r+9,tw=w.n.length*5.900,q=[w.x-tw/2-4,w.y+dy-8,w.x+tw/2+4,w.y+dy+8];if(hit(q)||cost(q[0]+8,q[1]+2,q[2]-8,q[3])>(z<6?2:5)+w.live*.25)continue;taken.push(q);labels.push({lo:w.lo,la:w.la,t:w.n,dy,fs:11,k:'t'});if(labels.length>90)break}
-  if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:10.500,k:'b'});if(labels.length>130)break}
+  if(z>=4.800)for(const[n,la,lo,rk,cap]of LAB.cities){if(rk>(z<6?2:z<7?4:z<8?6:9)&&!cap||!hideDots()&&names.has(n))continue;const p=map.project([lo,la]);if(!free(p.x,p.y))continue;const q=[p.x-n.length*3.300,p.y-8,p.x+n.length*3.300,p.y+8];if(hit(q)||cost(...q))continue;taken.push(q);labels.push({lo,la,t:n,fs:10.500,k:'b'});if(labels.length>130)break}
   repaint();
 }
 let names=new Set;
@@ -264,7 +264,7 @@ function over(e){
   map.getCanvas().style.cursor=h||c?'pointer':'';const t=$('tip');if(!h&&!c){t.className='';return}
   if(h?.length===1){const r=h[0].r;t.innerHTML=`${esc(r.t)}<small>${esc(when(r))}. ${STR[r.s].n}.${h[0].t===3?` Somewhere in ${esc(h[0].w.n)}, exact place unknown.`:''}</small>`}
   else if(h)t.innerHTML=`${esc(h[0].w.n)}<small>${h.length} incidents${h[0].t===3?', exact place unknown':''}</small>`;
-  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents${only[c]?`, ${num(only[c])} with no exact place`:''}. Click to read.</small>`;
+  else t.innerHTML=`${esc(META.countries[c])}<small>${num(cur.filter(r=>r.n.includes(c)).length)} incidents${only[c]?`, ${num(only[c])} with no exact place`:''}. Click to read.</small>${gisAt(e.lngLat,c)}`;
   t.className='on';const w=t.offsetWidth,hh=t.offsetHeight;t.style.transform=`translate(${Math.min(innerWidth-w-8,Math.max(8,x+14))}px,${y+18+hh>innerHeight?y-hh-12:y+18}px)`;
 }
 function click(e){$('tip').className='';const{x,y}=e.point,h=under(x,y,rad(map.getZoom())+(narrow()?9:3));
@@ -314,7 +314,118 @@ async function show(id,from){
 }
 const fromHash=()=>{const id=location.hash.slice(1),r=byId.get(id);if(!r)return;const q=r.p[0];show(id,null);if(!q)return;q[2]===3?frame(q[4]):focus([q[1],q[0]],[7,6,5][q[2]])};
 addEventListener('hashchange',fromHash);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gm').hidden){menu(false);$('gt').focus()}else if(e.key==='Escape'&&!$('dlg').open){document.body.classList.remove('filters');shut()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gm').hidden){menu(false);$('gt').focus()}else if(e.key==='Escape'&&!$('am').hidden){amenu(false);$('at').focus()}else if(e.key==='Escape'&&!$('dlg').open){document.body.classList.remove('filters');shut()}});
+
+/* ---------- analysis layers: they follow the filters and the timeline ---------- */
+const AN={k:'',R:200,own:false,dots:false},hideDots=()=>!!AN.k&&!AN.dots;
+const AK={kde:'Density',odds:'Compared with all incidents',rate:'Per million people'};
+const SEQ={light:['#ddd3f2','#c0addf','#9f86ca','#7d5db3','#5a3796','#371468'],dark:['#3a2f57','#54428a','#7259b3','#937ad2','#b8a4e8','#e2d8fb']},
+  DIV={light:['#b35806','#eab06a','#c9cdd2','#a08fd0','#52308f'],dark:['#f39a3d','#a8672a','#4a5058','#7e69bd','#c3b2f5']};
+const ALPHA=[.5,.6,.68,.74,.8,.85],mode=()=>P===PAL.dark?'dark':'light';
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+// The grid is even in Mercator, as the map stretches the picture. Distances are measured on the sphere, so a circle is the same size in km everywhere
+const GR=(()=>{const w=narrow()?1440:2160,my=a=>Math.log(Math.tan(Math.PI/4+a*Math.PI/360)),top=my(82),h=Math.round(w*(top-my(-60))/(2*Math.PI)),s=new Float64Array(h),c=new Float64Array(h),la=new Float64Array(h),cd=new Float64Array(w);
+  for(let j=0;j<h;j++){const a=2*Math.atan(Math.exp(top-(j+.5)/w*2*Math.PI))-Math.PI/2;la[j]=a;s[j]=Math.sin(a);c[j]=Math.cos(a)}
+  for(let i=0;i<w;i++)cd[i]=Math.cos(i/w*2*Math.PI);
+  return{w,h,s,c,la,cd,row:a=>Math.floor((top-my(a))/(2*Math.PI)*w),col:o=>Math.floor((o+180)/360*w)}})();
+const KM=6371;
+// Quartic kernel with a fixed radius, the usual one in GIS software. f(cell, k) gets k from 0 to 1, 1 at the place itself
+function spread(la,lo,R,f){const{w,h,s,c,la:L,cd,row}=GR,a=la*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),q=R/KM,col=Math.floor((lo+180)/360*w),d=q*180/Math.PI,j0=Math.max(0,row(Math.min(81.9,la+d))),j1=Math.min(h-1,row(Math.max(-59.9,la-d))+1),m=2*(KM/R)**2;
+  for(let j=j0;j<=j1;j++){const A=1-sa*s[j],B=ca*c[j];for(let i=0;i<w/2;i++){const t=(A-B*cd[i])*m;if(t>=1)break;const k=(1-t)*(1-t);f(j*w+(col+i)%w,k);if(i)f(j*w+(col-i+w)%w,k)}}}
+const exact=r=>r.e0??=r.p.filter(p=>p[2]===0);
+const own=(r,p)=>p[5]??=r.n.length===1?r.n[0]:r.n.find(c=>LAND.features.some(f=>f.properties.c===c&&f.geometry&&rings(f).some(g=>inside(p[1],p[0],g[0]))))||r.n[0];
+const gather=rs=>{const m=new Map;for(const r of rs){const e=exact(r);for(const p of e){const k=p[0]+','+p[1];let x=m.get(k);if(!x)m.set(k,x={la:p[0],lo:p[1],w:0,w2:0,c:own(r,p)});x.w+=1/e.length;x.w2+=1/e.length**2}}return[...m.values()]};
+const NICE=[];for(let e=-4;e<5;e++)for(const n of[1,2,5])NICE.push(+(n*10**e).toPrecision(1));
+const steps=max=>{let i=NICE.length-1;while(i>5&&NICE[i]>max*.7)i--;return NICE.slice(i-5,i+1)};   // six classes at round numbers
+const few=v=>v>=10?num(Math.round(v)):v>=1?(+v.toFixed(1)).toString():(+v.toPrecision(1)).toString();
+let GV=null,anT=0,anN=0,anURL='',holdMax=0;
+function density(){
+  const{w,h}=GR,V=new Float32Array(w*h),R=AN.R,unit=3/(Math.PI*R*R)*1e4,pts=S.p.has(0)?gather(cur):[];let max=0,lv,out=0;
+  if(AN.own){const by={};for(const p of pts)(by[p.c]??=[]).push(p);const T=new Float32Array(w*h);
+    for(const c in by){const n=by[c].reduce((a,p)=>a+p.w,0);if(n<10){out++;continue}const seen=[];for(const p of by[c])spread(p.la,p.lo,R,(i,k)=>{if(!T[i])seen.push(i);T[i]+=p.w*k});
+      let top=0;for(const i of seen)if(T[i]>top)top=T[i];for(const i of seen){const v=T[i]/top*100;if(v>V[i])V[i]=v;T[i]=0}}
+    max=100;lv=[10,20,35,50,70,90]}
+  else{for(const p of pts)spread(p.la,p.lo,R,(i,k)=>{V[i]+=p.w*k*unit});for(let i=0;i<V.length;i++)if(V[i]>max)max=V[i];
+    if(timer)max=holdMax=Math.max(holdMax,max);else holdMax=0;   // while the timeline plays, the scale never shrinks
+    lv=steps(max||1)}
+  const C=SEQ[mode()].map(rgb);
+  return{V,lv,out,n:pts.length,color:(i)=>{const v=V[i];if(v<lv[0])return null;let k=5;while(v<lv[k])k--;return[C[k],ALPHA[k]]}};
+}
+const cut=()=>S.s.size<5||S.c.size<8||S.q||S.y0>1991||S.y1<MAXY;
+function odds(){
+  const{w,h}=GR,R=AN.R,F=new Float32Array(w*h),G=new Float32Array(w*h),G2=new Float32Array(w*h),all=D.filter(r=>!S.cc||r.n.includes(S.cc)),a=gather(all),b=S.p.has(0)?gather(cur):[];
+  const wa=a.reduce((s,p)=>s+p.w,0),wb=b.reduce((s,p)=>s+p.w,0),p0=wb/wa;
+  for(const p of a)spread(p.la,p.lo,R,(i,k)=>{G[i]+=p.w*k;G2[i]+=p.w2*k*k});for(const p of b)spread(p.la,p.lo,R,(i,k)=>{F[i]+=p.w*k});
+  const V=new Float32Array(w*h).fill(-1),K=new Int8Array(w*h).fill(-1),se=Math.sqrt(p0*(1-p0));
+  for(let i=0;i<V.length;i++)if(G[i]>0){const n=G[i]*G[i]/G2[i];if(n<15)continue;const s=F[i]/G[i],z=(s-p0)/se*Math.sqrt(n),q=s/p0;V[i]=s*100;K[i]=Math.abs(z)<2||q>.8&&q<1.25||n*Math.max(s,p0)<4?2:q<=.5?0:q<1?1:q<2?3:4}
+  const C=DIV[mode()].map(rgb),A=[.8,.65,.42,.65,.8];
+  return{V,p0,n:wb,color:i=>K[i]<0?null:[C[K[i]],A[K[i]]]};
+}
+function rate(){
+  const n={};for(const r of cur)for(const c of r.n)n[c]=(n[c]||0)+1;const v={};let out=0,max=0;
+  for(const c in n){if(!POP[c])continue;if(n[c]<10){out++;continue}v[c]=n[c]/POP[c]*1e6;max=Math.max(max,v[c])}
+  return{v,lv:steps(max||1),out,n:Object.keys(v).length};
+}
+function sheet(o){   // colour the grid and hand it to the map as a picture
+  const{w,h}=GR,c=sheet.c??=Object.assign(document.createElement('canvas'),{width:w,height:h}),x=c.getContext('2d'),im=sheet.im??=x.createImageData(w,h),a=im.data;a.fill(0);
+  for(let i=0;i<w*h;i++){const q=o.color(i);if(q){const j=i*4;a[j]=q[0][0];a[j+1]=q[0][1];a[j+2]=q[0][2];a[j+3]=q[1]*255}}
+  x.putImageData(im,0,0);const my=++anN;
+  c.toBlob(b=>{if(my!==anN||!b)return;const url=URL.createObjectURL(b),s=map.getSource('an');
+    if(s)s.updateImage({url});else{map.addSource('an',{type:'image',url,coordinates:[[-180,82],[180,82],[180,-60],[-180,-60]]});map.addLayer({id:'an',type:'raster',source:'an',paint:{'raster-fade-duration':0}},'a1')}
+    map.setLayoutProperty('an','visibility',AN.k==='kde'||AN.k==='odds'?'visible':'none');const old=anURL;anURL=url;if(old)setTimeout(()=>URL.revokeObjectURL(old),4000)});
+}
+const swatch=(C,A,L)=>`<div class="ks">${C.map((c,i)=>`<span><i style="background:${c};opacity:${A[i]}"></i>${L[i]}</span>`).join('')}</div>`;
+function analyse(){
+  anT=0;if(!map?.getLayer('land'))return;const k=AN.k,on=k==='kde'||k==='odds',vis=(l,v)=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',v?'visible':'none');
+  vis('tint',!k);vis('an',on);$('key').hidden=!k;document.body.classList.toggle('keyed',!!k);
+  for(const b of $('am').children)b.setAttribute('aria-current',b.dataset.k===k);$('at').firstChild.textContent=k?'Analysis on':'Analysis';
+  if(!map.getLayer('rate'))map.addLayer({id:'rate',type:'fill',source:'c',layout:{visibility:'none'},paint:{'fill-antialias':false}},'lakes');
+  vis('rate',k==='rate');GV=null;if(!k){anN++;return}
+  const used=cur.filter(r=>exact(r).length).length,left=cur.length-used,m=mode();const dotsBox=`<label><input type="checkbox" data-o="dots"${AN.dots?' checked':''}>Show the dots on top</label>`;let leg='',say='',more='',ctl='';
+  const radius=`<div class="kr" role="group" aria-label="Search radius"><span>Radius</span>${[100,200,400].map(r=>`<button data-r="${r}" aria-pressed="${AN.R===r}">${r} km</button>`).join('')}</div>`;
+  const basis=`Uses the ${num(used)} incidents with an exact town. The other ${num(left)} are left out, because a region, a sea or a whole country would pile up on one false point.`;
+  if(k==='kde'){
+    const o=S.p.has(0)&&used?density():null;GV=o;if(o)sheet(o);else vis('an',false);
+    if(!o)say='No incident in this selection has an exact town.';
+    else{const L=o.lv;leg=`<p>${AN.own?'Percent of the country’s own peak':'Incidents per 10,000 km²'}</p>`+swatch(SEQ[m],ALPHA,L.map((v,i)=>few(v)+(i===5?'+':'')));
+      say=AN.own?'Compare places within a country, not one country with another.':'Some countries were searched much more than others, so part of this pattern is research effort.';
+      more=AN.own?`Every country is scaled to its own busiest area, which takes out differences in how much each was searched.${o.out?` ${o.out} ${o.out>1?'countries':'country'} with fewer than 10 such incidents ${o.out>1?'are':'is'} left out.`:''} `:''}
+    ctl=radius+`<label><input type="checkbox" data-o="own"${AN.own?' checked':''}>Scale each country to its own peak</label>`;
+    more=`Kernel density: each incident is spread over a circle with this radius. ${more}${basis} Capitals stand out partly because ministries and embassies are there.`}
+  else if(k==='odds'){
+    const ok=cut()&&S.p.has(0)&&used,o=ok?odds():null;GV=o;if(o)sheet(o);else vis('an',false);ctl=radius;
+    if(!o){say=cut()?'No incident in this selection has an exact town.':'Choose what to compare. You can also use any filter or the timeline.';leg=cut()?'':`<div class="kp"><button data-c="A">Physical sabotage</button><button data-c="B">Cyber operations</button><button data-c="C">Espionage</button><button data-y="2022">Since 2022</button></div>`}
+    else{leg=`<p>Share of your selection here, against ${(o.p0*100).toFixed(o.p0<.1?1:0)}% ${S.cc?'in this country':'overall'}</p>`+swatch(DIV[m],[.8,.65,.42,.65,.8],['Under half','Lower','Similar or unclear','Higher','Double or more']);
+      say='Shows where your selection is a larger or smaller part of all incidents. It says nothing about how many there are.'}
+    more=`Comparing with all incidents takes out most of the difference in how much each country was searched, but not extra searches for one topic. “Unclear” means the difference could easily be chance (under 2 standard errors, or fewer than about 4 cases). Places with fewer than about 15 incidents nearby stay blank. ${ok?basis:''}`}
+  else{
+    const o=rate();GV=o;const C=SEQ[m];for(const c in all)map.setFeatureState({source:'c',id:c},{k:-1});
+    for(const c in o.v){let i=5;while(i>=0&&o.v[c]<o.lv[i])i--;map.setFeatureState({source:'c',id:c},{k:Math.max(0,i)})}
+    map.setPaintProperty('rate','fill-color',['match',['coalesce',['feature-state','k'],-1],...C.flatMap((c,i)=>[i,c]),'rgba(0,0,0,0)']);map.setPaintProperty('rate','fill-opacity',.8);
+    leg=o.n?'<p>Incidents per million inhabitants</p>'+swatch(C,Array(6).fill(.8),o.lv.map((v,i)=>i?few(v)+(i===5?'+':''):'under '+few(o.lv[1]))):'';
+    say=o.n?'Small countries rise quickly, and some countries were searched much more than others.':'No country has 10 or more incidents in this selection.';
+    more=`Uses every incident connected with a country, also those with no exact place. An incident in several countries counts in each.${o.out?` ${o.out} ${o.out>1?'countries':'country'} with fewer than 10 incidents ${o.out>1?'are':'is'} left blank.`:''} Population: Natural Earth, mostly 2019.`}
+  ctl+=dotsBox;const op=$('key').querySelector('details')?.open??false,f=document.activeElement?.dataset;
+  const at=$('key').contains(document.activeElement)&&f&&Object.keys(f)[0]&&`[data-${Object.keys(f)[0]}="${Object.values(f)[0]}"]`;
+  $('key').innerHTML=`<div class="kh"><strong>${AK[k]}</strong><button class="ib" data-x="1">Turn off</button></div>${leg}<p class="kw">${say}</p>${narrow()?'':ctl}<details${op?' open':''}><summary>${narrow()?'Options and method':'How it is made'}</summary>${narrow()?ctl:''}<p>${more}</p></details>`;
+  if(at)$('key').querySelector(at)?.focus({preventScroll:true});
+}
+const gis=()=>{if(!AN.k&&$('key').hidden)return;if(!anT)anT=setTimeout(analyse,30)};
+const gisAt=(ll,c)=>{if(!GV||!AN.k)return'';if(AN.k==='rate')return GV.v[c]?`<small>${few(GV.v[c])} per million inhabitants</small>`:'<small>Too few incidents for a rate</small>';
+  const j=GR.row(ll.lat),i=GR.col(ll.lng),v=j>=0&&j<GR.h?GV.V[j*GR.w+i]:0;if(AN.k==='odds')return v<0?'<small>Too few incidents nearby to compare</small>':`<small>Your selection is ${Math.round(v)}% of incidents around here</small>`;
+  return v>0?`<small>${AN.own?Math.round(v)+'% of the country’s own peak':few(v)+' incidents per 10,000 km² here'}</small>`:''};
+// The panel covers part of the map, so what was in sight is fitted beside it, and comes back when the layer is turned off
+let home0=null;const spot=()=>[map.getZoom(),...map.getCenter().toArray()].map(v=>v.toFixed(2)).join();
+const setAn=k=>{const was=AN.k,q=pad(),z=map.getZoom();let b=null,mid;if(!was&&k&&z>2&&$('draw').classList.contains('shut')){const x=(q.left+innerWidth-q.right)/2,y=(q.top+innerHeight-q.bottom)/2,at=(x,y)=>map.unproject([x,y]),w=at(q.left,y).lng,e=at(innerWidth-q.right,y).lng;mid=at(x,y);if(e>w)b=[w,at(x,innerHeight-q.bottom).lat,e,at(x,q.top).lat]}
+  AN.k=k;holdMax=0;clearTimeout(anT);analyse();repaint();settle();
+  if(b){home0={c:map.getCenter(),z};if(narrow()){const t=$('key').getBoundingClientRect().top;map.easeTo({center:mid,zoom:z-.5,offset:[0,(130+t)/2-innerHeight/2],duration:calm?0:900})}else fly(b,10);map.once('moveend',()=>{if(home0)home0.at=spot()})}
+  else if(!k){if(home0?.at===spot())map.easeTo({center:home0.c,zoom:home0.z,duration:calm?0:900});home0=null}};
+$('am').innerHTML=Object.entries(AK).map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('')+'<button data-k="">None</button>';
+const amenu=on=>{$('am').hidden=!on;$('at').setAttribute('aria-expanded',on)};
+$('at').onclick=()=>amenu($('am').hidden);addEventListener('pointerdown',e=>{if(!$('an').contains(e.target))amenu(false)});
+$('am').onclick=e=>{const b=e.target.closest('button');if(!b)return;amenu(false);$('at').focus({preventScroll:true});$('key').innerHTML='';if(narrow())shut();setAn(b.dataset.k)};
+$('key').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.x){setAn('');$('at').focus()}else if(d.r){AN.R=+d.r;analyse()}else if(d.c){S.c=new Set([d.c]);apply()}else if(d.y){S.y0=+d.y;S.y1=MAXY;apply()}};
+$('key').onchange=e=>{const o=e.target.dataset.o;if(!o)return;AN[o]=e.target.checked;analyse();repaint();settle()};
 
 /* ---------- start ---------- */
 const ICON={};for(const k in CAT)ICON[k]=new Path2D(CAT[k][1]);
@@ -322,9 +433,9 @@ const get=n=>fetch(n+'.json'+Q).then(r=>{if(!r.ok)throw new Error(n);return r.js
 const feat=t=>topojson.feature(t,Object.values(t.objects)[0]);
 async function start(saved){
   try{
-    let done=0;const step=p=>p.then(v=>{$('lb').style.width=++done/8*100+'%';return v});
-    const[m,inc,co,li,la,rg,lb]=await Promise.all(['meta','incidents','countries','lines','lakes','regions','labels'].map(n=>step(get(n))));
-    META=m;LAND=feat(co);LAB=lb;D=inc;
+    let done=0;const step=p=>p.then(v=>{$('lb').style.width=++done/9*100+'%';return v});
+    const[m,inc,co,li,la,rg,lb,pop]=await Promise.all(['meta','incidents','countries','lines','lakes','regions','labels','pop'].map(n=>step(get(n))));
+    META=m;LAND=feat(co);LAB=lb;D=inc;POP=pop;
     D.forEach((r,i)=>{r.ix=i;r.s=STR.findIndex(s=>s.codes.includes(r.a));byId.set(r.i,r);if(r.y>MAXY)MAXY=r.y;for(const p of r.p)if(p[2]===3)only[p[4]]=0});
     const cc={};D.forEach(r=>r.n.forEach(k=>cc[k]=(cc[k]||0)+1));KNOWN=new Set(Object.keys(cc));
     // countries: main landmass, and points where a label may sit
@@ -357,7 +468,7 @@ names=new Set(towns.filter(w=>!w.t).map(w=>w.n));
     stop();apply();document.fonts?.ready.then(settle);settle();$('load').className='gone';fromHash();window.mapReady=true;document.dispatchEvent(new CustomEvent('mapready',{detail:map}));
   }catch(e){console.error(e);$('load').className='';$('lt').textContent=window.WebGLRenderingContext?'The map could not be loaded. Reload the page to try again.':'This browser has 3D graphics turned off, which the map needs.'}
 }
-{const a=apply;apply=function(p){a(p);if(map)settle()}}
+{const a=apply;apply=function(p){a(p);if(map){settle();gis()}}}
 const hotR=window.claude?.hot;
 hotR?.snapshot?.(()=>map&&({S:{...S,s:[...S.s],c:[...S.c],p:[...S.p]},c:map.getCenter().toArray(),z:map.getZoom()}));
 hotR?.ready?hotR.ready(start):start(hotR?.data);

@@ -7,7 +7,7 @@
 <meta property="og:description" content="Incidents since 1991 that public sources have linked to Russia, graded by the strength of the evidence.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23d3222f'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="maplibre-gl.css?v=a0ecd14894">
+<link rel="stylesheet" href="maplibre-gl.css?v=961bb2bb2b">
 <style>
 @font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-cyrillic-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+462-463, U+46A-46B, U+472-475, U+492-493, U+496-497, U+49A-49B, U+4A2-4A3, U+4AE-4AF, U+4B2-4B3, U+4B6-4B7, U+4BA-4BB, U+4C0, U+4CF, U+4D8-4D9, U+4E2-4E3, U+4E8-4E9, U+4EE-4EF, U+20B4;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-ext-wght-normal.woff2) format('woff2-variations');unicode-range: U+20, U+A0, U+100-113, U+116-12B, U+12E-130, U+132-137, U+139-13E, U+141-148, U+14A-14D, U+150-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1CE, U+1E4-1E9, U+218-21B, U+237, U+259, U+2B9, U+2BC, U+2C7-2C8, U+2DD, U+300-301, U+303-304, U+306-30C, U+31B, U+323, U+326-328, U+1E20-1E21, U+1E80-1E85, U+1E9E, U+1EF2-1EF9, U+2020, U+20AA, U+20B1, U+20B4, U+20B9, U+20BD, U+A78B-A78C;}@font-face {font-family: 'Geist';font-style: normal;font-display: swap;font-weight: 100 900;src: url(fonts/geist-latin-wght-normal.woff2) format('woff2-variations');unicode-range: U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212;}
 :root{color-scheme:light dark;--ink:light-dark(#15181c,#f2f3f4);--mute:light-dark(#60676f,#a2a9b1);--line:light-dark(#15181c1a,#ffffff1f);--soft:light-dark(#15181c0d,#ffffff14);--panel:light-dark(#fffffff0,#1c1f23f0);--solid:light-dark(#fff,#1c1f23);--sea:light-dark(#dfe5ea,#0f1114);--red:light-dark(#d3222f,#ff4b55);
@@ -63,6 +63,16 @@ h2{font-size:14px;font-weight:600;margin:20px 0 8px;display:flex;justify-content
 #draw.shut{transform:translateX(calc(100% + 20px));visibility:hidden}
 #names{right:158px;top:16px;padding:4px;border-radius:13px;transition:right .25s}#names button{height:36px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap}#names button:hover{background:var(--soft)}
 .drawn #go,.drawn #zoom{right:436px}.drawn #names{right:578px}@media(min-width:861px) and (max-width:1120px){.drawn #names{right:436px;top:158px}}
+#an{right:338px;top:16px;padding:4px;border-radius:13px;transition:right .25s;z-index:2}#an button{display:block;width:100%;height:36px;padding:0 13px;border-radius:9px;font-size:14px;font-weight:500;white-space:nowrap;text-align:left}#an button:hover{background:var(--soft)}
+#an #at{display:flex;align-items:center;justify-content:space-between;gap:10px}#at svg{width:12px;height:12px;transition:transform .2s}#at[aria-expanded=true] svg{transform:rotate(180deg)}#an:has([aria-expanded=true]){z-index:4}
+#am{position:absolute;right:0;top:calc(100% + 6px);padding:4px;border-radius:13px;background:var(--solid);box-shadow:var(--sh)}#am[hidden]{display:none}#am [aria-current=true]{background:var(--soft);font-weight:650}
+#key{right:16px;bottom:156px;width:336px;max-height:calc(100vh - 380px);overflow-y:auto;padding:12px 18px 16px;font-size:13.5px;line-height:1.42;scrollbar-width:thin}#key[hidden]{display:none}
+.kh{display:flex;justify-content:space-between;align-items:center;margin-right:-10px}.kh strong{font-size:16px;font-weight:650;letter-spacing:-.01em}
+.ks{display:flex;gap:2px;margin:6px 0 8px;font-size:12px;line-height:1.25;color:var(--mute);font-variant-numeric:tabular-nums}.ks span{flex:1}.ks i{display:block;height:12px;border-radius:3px;margin-bottom:4px}
+.kw{font-weight:550}#key label:first-of-type,.kr{margin-top:6px}#key details{margin-top:4px}#key summary{cursor:pointer;color:var(--mute);min-height:28px;line-height:28px}#key details p{color:var(--mute);margin-top:6px}
+#key label{display:flex;gap:9px;align-items:center;min-height:32px;cursor:pointer}#key input{width:17px;height:17px;margin:0;accent-color:light-dark(#5a3796,#b8a4e8)}
+.kr{display:flex;gap:4px;align-items:center;margin-bottom:2px}.kr span{margin-right:auto}.kr button,.kp button{height:32px;padding:0 10px;border-radius:9px;background:var(--soft);font-weight:500}.kr button[aria-pressed=false]{opacity:1;background:none}.kr button[aria-pressed=true]{background:var(--ink);color:var(--solid)}.kp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.drawn #an{right:758px}.drawn #key{right:436px}@media(min-width:861px) and (max-width:1260px){.drawn #an{right:436px;top:212px}.drawn #key{display:none}}
 #dh{display:flex;align-items:center;gap:4px;padding:10px 10px 6px 20px}#dh strong{flex:1;font-size:14px;font-weight:600;color:var(--mute);line-height:1.3}
 .ib{height:38px;min-width:38px;border-radius:10px;padding:0 11px;font-size:14px;font-weight:550}.ib:hover{background:var(--soft)}
 #db{overflow-y:auto;padding:2px 20px 28px;flex:1;overflow-wrap:anywhere;scrollbar-width:thin}
@@ -87,6 +97,8 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 #fb{height:44px;padding:0 18px;border-radius:11px;background:var(--ink);color:var(--solid);font-weight:600}
 #side{display:none;inset:0;width:auto;max-height:none;border-radius:0;z-index:4;background:var(--solid);padding-bottom:90px}.filters #side{display:block}#done{display:block;position:fixed;left:16px;right:16px;bottom:16px;height:50px}
 #go{top:82px;right:auto;left:10px}#go button{height:40px}#go #gt{height:36px;min-width:106px}#gm{max-height:calc(100vh - 330px)}#zoom{display:none}#names{top:82px;right:auto;left:152px}.drawn #names{right:auto}.drawn #go{right:auto}
+#an{top:134px;right:auto;left:10px}.drawn #an{right:auto}#an button{height:40px}#an #at{height:36px;min-width:126px}#am{left:0;right:auto}
+#key{left:10px;right:10px;bottom:174px;width:auto;max-height:calc(100vh - 370px);padding:8px 16px 10px;font-size:13px}.drawn #key{right:10px}.keyed #names{display:none}.keyed #an{top:82px;left:152px}
 #time{left:10px;right:10px;bottom:10px;height:154px;padding:12px 16px 8px;grid-template:auto minmax(0,1fr)/44px minmax(0,1fr);gap:6px 12px}#play{width:44px;height:44px}#tw{grid-column:1/3;height:80px}#n{font-size:24px}#cap{margin-top:1px}#cap .txt{margin-left:4px}
 #draw{left:0;right:0;bottom:0;top:auto;width:auto;height:66%;border-radius:20px 20px 0 0;z-index:3}#draw.shut{transform:translateY(105%)}
 }
@@ -102,11 +114,13 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 <h2>Type</h2><div class="chips" id="fc"></div>
 <h2>Place</h2><div class="chips" id="fp"></div>
 <p class="sm">Primary researcher: Naut Engelsma.</p>
-<p class="sm">Base map: Natural Earth. Town positions: GeoNames (CC BY 4.0) and, for a few, Overture Maps (© OpenStreetMap contributors).</p>
+<p class="sm">Base map and population figures: Natural Earth. Town positions: GeoNames (CC BY 4.0) and, for a few, Overture Maps (© OpenStreetMap contributors).</p>
 <button class="pri" id="done">Show the map</button></div>
 <div id="go" class="card"></div>
 <div id="zoom" class="card"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button></div>
 <div id="names" class="card"><button>Hide country names</button></div>
+<div id="an" class="card"><button id="at" aria-expanded="false" aria-controls="am">Analysis<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="am" hidden></div></div>
+<div id="key" class="card" role="region" aria-label="Analysis layer" hidden></div>
 <div id="draw" class="card shut"><div id="dh"><button class="ib" id="back" hidden>Back</button><strong id="dt"></strong><button class="ib" id="zoomto">Zoom in</button><button class="ib" id="close">Close</button></div><div id="db"></div></div>
 <div id="time" class="card"><button id="play" aria-label="Play the timeline"></button><div><div id="n">0</div><div id="cap"><span id="span"></span> <button class="txt" id="listall">List</button></div></div>
 <div id="tw"><div id="win"><b id="y0" role="slider" tabindex="0" aria-label="From year"></b><b id="y1" role="slider" tabindex="0" aria-label="To year"></b></div><div id="bars" style="pointer-events:none"></div><div id="yrs"></div></div></div>
@@ -119,8 +133,10 @@ dialog{border:0;border-radius:20px;padding:28px 30px;max-width:620px;width:calc(
 <h3>Shaded countries</h3><p>A darker red means more incidents connected with that country, whatever their place. Click a country to read them.</p>
 <h3>Colours</h3><p>The colour grades the public evidence for the link to Russia. It doesn't grade how serious the incident was.</p>
 <p id="tierp" style="margin-top:14px"></p>
+<h3>Analysis layers</h3><p>The Analysis button turns on one of three layers. They follow the filters and the timeline. Density and the comparison use only incidents with an exact town. Regions, seas and whole countries are left out, because they would all pile up on one point that nobody reported.</p>
+<p>Density spreads each incident over a circle and adds the circles up. An incident with several towns is shared between them. Some countries were searched much more than others, so a dark area can mean more research. The option to scale each country to its own peak takes that out, and then only places within one country can be compared.</p>
 <h3>What it can't show</h3><p>More dots can mean more reporting or more research there, not more activity. Years before about 2010 are thin because old news is hard to find online. A series, such as a week of attacks by one group, counts once, in the year it began.</p>
 <p>Open warfare in Ukraine since 2014 and in Georgia in 2008 is left out: fighting at the front, shelling, and missile and drone strikes.</p>
 <button class="pri" id="dlgx">Close</button></dialog>
-<script src="maplibre-gl.js?v=a0ecd14894"></script><script src="topojson-client.js?v=a0ecd14894"></script><script src="map.js?v=a0ecd14894"></script>
+<script src="maplibre-gl.js?v=961bb2bb2b"></script><script src="topojson-client.js?v=961bb2bb2b"></script><script src="map.js?v=961bb2bb2b"></script>
 </body></html>

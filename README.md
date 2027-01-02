@@ -7,7 +7,7 @@ The website is the `docs/` folder. It is plain HTML, CSS and JavaScript with no 
 To host it: Settings, Pages, "Deploy from a branch", branch `main`, folder `/docs`.
 To view it locally: `python3 -m http.server -d docs`, then open http://localhost:8000.
 
-`docs/incidents.json`, `docs/details-*.json` and `docs/meta.json` are generated from the incident database. Change the database, not these files.
+`docs/incidents.json`, `docs/details-*.json` and `docs/meta.json` are generated from the incident database. Change the database, not these files. `docs/pop.json` holds the population figures for the rate per million people.
 
-Base map: Natural Earth (public domain). Town positions: GeoNames (CC BY 4.0) and, for a few, Overture Maps Foundation (© OpenStreetMap contributors, ODbL). Map library: MapLibre GL JS (BSD-3-Clause). Also topojson-client (ISC) and the Geist typeface (SIL Open Font License, `docs/fonts/LICENSE.txt`).
+Base map and population figures: Natural Earth (public domain). Town positions: GeoNames (CC BY 4.0) and, for a few, Overture Maps Foundation (© OpenStreetMap contributors, ODbL). Map library: MapLibre GL JS (BSD-3-Clause). Also topojson-client (ISC) and the Geist typeface (SIL Open Font License, `docs/fonts/LICENSE.txt`).
 Primary researcher: Naut Engelsma.
